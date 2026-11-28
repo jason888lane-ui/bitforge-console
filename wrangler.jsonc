@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bitforge-mining-console-2026",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": true,
+  "assets": {
+    "directory": "."
+  },
+  "observability": {
+    "enabled": true
+  }
+}
