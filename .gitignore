@@ -1,0 +1,11 @@
+.env
+.env.*
+.dev.vars
+.DS_Store
+.wrangler/
+node_modules/
+*.db
+*.sqlite*
+*.dat
+*.pem
+*.key

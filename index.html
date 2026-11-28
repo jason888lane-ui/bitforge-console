@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Bitforge | Mining Operations</title>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/site.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#overview">
+      <span class="brand-mark">B</span>
+      <span><strong>BITFORGE</strong><small>MINING OPERATIONS</small></span>
+    </a>
+
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      <button class="nav-item active" data-view="overview">◈ <span>Overview</span></button>
+      <button class="nav-item" data-view="workers">▦ <span>Workers</span></button>
+      <button class="nav-item" data-view="shares">◫ <span>Shares</span></button>
+      <button class="nav-item" data-view="ledger">◎ <span>Accounting ledger</span></button>
+      <button class="nav-item" data-view="readiness">⌁ <span>Launch readiness</span></button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="environment">
+        <span class="dot amber"></span>
+        <span><b>Development environment</b><small>Production not connected</small></span>
+      </div>
+      <small class="side-foot">BITFORGE · OPERATIONS CONSOLE</small>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb">BITFORGE <span>/</span> <b id="crumb">Overview</b></div>
+      <div class="top-status"><span class="dot amber"></span> BACKEND NOT CONNECTED</div>
+    </header>
+
+    <section class="page active" id="overview">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">MINING POOL MANAGEMENT</div>
+          <h1>Operations overview</h1>
+          <p>Monitor the system, review launch blockers, and prepare your pool for production.</p>
+        </div>
+        <span class="tag amber-tag">REGTEST · TEST MODE</span>
+      </div>
+
+      <div class="notice">
+        <span class="notice-icon">!</span>
+        <div><b>Development mode — no live mining data is being reported.</b>
+          <p>This dashboard is not yet connected to a persistent production backend. No workers, shares, rewards, or payouts are being simulated.</p>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <article class="metric">
+          <div class="metric-label">API SERVICE <span>01</span></div>
+          <div class="metric-value">Not linked</div>
+          <div class="metric-foot"><span class="dot amber"></span> Secure endpoint required</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label">STRATUM SERVICE <span>02</span></div>
+          <div class="metric-value">Not public</div>
+          <div class="metric-foot"><span class="dot amber"></span> TCP host required</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label">BITCOIN NETWORK <span>03</span></div>
+          <div class="metric-value">Regtest</div>
+          <div class="metric-foot"><span class="dot amber"></span> Test network configuration</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label">ACCOUNTING STORE <span>04</span></div>
+          <div class="metric-value">Local SQLite</div>
+          <div class="metric-foot"><span class="dot amber"></span> Persistent hosting required</div>
+        </article>
+      </div>
+
+      <div class="content-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div><div class="eyebrow">DEPLOYMENT TRACKER</div><h2>Launch readiness</h2></div>
+            <span class="tag">IN PROGRESS</span>
+          </div>
+          <div class="check-row">
+            <span class="check-mark done">✓</span>
+            <div><b>Existing Python application</b><small>FastAPI and Stratum source inspected</small></div>
+            <span class="state ready">VERIFIED</span>
+          </div>
+          <div class="check-row">
+            <span class="check-mark done">✓</span>
+            <div><b>Local database integrity</b><small>SQLite quick check passed</small></div>
+            <span class="state ready">VERIFIED</span>
+          </div>
+          <div class="check-row">
+            <span class="check-mark pending">!</span>
+            <div><b>Persistent backend host</b><small>Always-on hosting still required</small></div>
+            <span class="state blocked">BLOCKED</span>
+          </div>
+          <div class="check-row">
+            <span class="check-mark pending">!</span>
+            <div><b>Public Stratum TCP access</b><small>Miner ingress and network security</small></div>
+            <span class="state blocked">BLOCKED</span>
+          </div>
+          <div class="check-row">
+            <span class="check-mark pending">!</span>
+            <div><b>Mainnet readiness</b><small>Node, wallet, payout, and safety verification</small></div>
+            <span class="state blocked">BLOCKED</span>
+          </div>
+          <div class="check-row last">
+            <span class="check-mark pending">!</span>
+            <div><b>API security and dashboard integration</b><small>Authentication, permissions, and CORS review</small></div>
+            <span class="state pending">PENDING</span>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="eyebrow">SYSTEM ARCHITECTURE</div>
+          <h2>Service map</h2>
+          <div class="service-row"><span class="service-icon">W</span><span><b>Web dashboard</b><small>Cloudflare Pages</small></span><span class="state ready">READY TO DEPLOY</span></div>
+          <div class="service-row"><span class="service-icon">A</span><span><b>FastAPI</b><small>Python · port 8000</small></span><span class="state pending">LOCAL</span></div>
+          <div class="service-row"><span class="service-icon">S</span><span><b>Stratum</b><small>TCP · port 3333</small></span><span class="state pending">LOCAL</span></div>
+          <div class="service-row"><span class="service-icon">₿</span><span><b>Bitcoin Core</b><small>Regtest configuration</small></span><span class="state pending">TEST ONLY</span></div>
+          <div class="service-row"><span class="service-icon">D</span><span><b>Accounting database</b><small>SQLite · local file</small></span><span class="state pending">LOCAL</span></div>
+        </article>
+      </div>
+
+      <article class="panel activity">
+        <div class="panel-head">
+          <div><div class="eyebrow">POOL ACTIVITY</div><h2>Recent accepted shares</h2></div>
+          <span class="tag">LIVE FEED UNAVAILABLE</span>
+        </div>
+        <div class="empty">
+          <div class="empty-icon">◫</div>
+          <b>No live share feed connected</b>
+          <p>Accepted shares will appear here after the secured API and mining backend are connected.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="page" id="workers">
+      <div class="page-heading"><div><div class="eyebrow">POOL MANAGEMENT</div><h1>Workers</h1><p>Miner connections and worker status.</p></div></div>
+      <article class="panel empty large-empty"><div class="empty-icon">▦</div><h2>Worker feed not connected</h2><p>No live worker records are being displayed. Connect the secured Bitforge API to populate this view.</p></article>
+    </section>
+
+    <section class="page" id="shares">
+      <div class="page-heading"><div><div class="eyebrow">PROOF OF WORK</div><h1>Shares</h1><p>Share validation and submission history.</p></div></div>
+      <article class="panel empty large-empty"><div class="empty-icon">◫</div><h2>Share feed not connected</h2><p>No share counts or acceptance rates are fabricated in this preview.</p></article>
+    </section>
+
+    <section class="page" id="ledger">
+      <div class="page-heading"><div><div class="eyebrow">REWARD ACCOUNTING</div><h1>Accounting ledger</h1><p>Epochs, mined blocks, allocations, and payout reconciliation.</p></div></div>
+      <article class="panel empty large-empty"><div class="empty-icon">◎</div><h2>Ledger connection required</h2><p>Your existing SQLite accounting database remains local. No migration or payout action has been performed.</p></article>
+    </section>
+
+    <section class="page" id="readiness">
+      <div class="page-heading"><div><div class="eyebrow">DEPLOYMENT</div><h1>Launch readiness</h1><p>What must be verified before opening the pool to real miners.</p></div></div>
+      <article class="panel">
+        <h2>Production requirements</h2>
+        <div class="check-row"><span class="check-mark done">✓</span><div><b>Preserve application and accounting source</b><small>Existing files and databases retained</small></div><span class="state ready">DONE</span></div>
+        <div class="check-row"><span class="check-mark pending">!</span><div><b>Choose a compliant, persistent server</b><small>Must allow mining-pool operation and inbound TCP</small></div><span class="state blocked">REQUIRED</span></div>
+        <div class="check-row"><span class="check-mark pending">!</span><div><b>Secure API access</b><small>Authentication, authorization, rate limits, and audit trail</small></div><span class="state blocked">REQUIRED</span></div>
+        <div class="check-row"><span class="check-mark pending">!</span><div><b>Verify Bitcoin mainnet configuration</b><small>Node sync, payout wallet ownership, and payout script</small></div><span class="state blocked">REQUIRED</span></div>
+        <div class="check-row last"><span class="check-mark pending">!</span><div><b>External miner and payout tests</b><small>End-to-end tests before accepting production funds</small></div><span class="state blocked">REQUIRED</span></div>
+      </article>
+    </section>
+
+    <footer>BITFORGE <span>·</span> PRIVATE OPERATIONS CONSOLE <span>·</span> DEVELOPMENT BUILD</footer>
+  </main>
+</div>
+</body>
+</html>
