@@ -2,6 +2,9 @@
   const tabs = [...document.querySelectorAll("[data-view]")];
   const pages = [...document.querySelectorAll(".page")];
   const crumb = document.getElementById("crumb");
+  const apiMeta = document.querySelector('meta[name="bitforge-api-base"]');
+  const configuredBase = (apiMeta?.content || "").trim();
+  const API_BASE = (configuredBase || window.location.origin).replace(/\/+$/, "");
 
   function showView(name) {
     const selected = document.getElementById(name);
@@ -9,14 +12,10 @@
     pages.forEach(page => page.classList.toggle("active", page === selected));
     tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.view === name));
     const activeTab = tabs.find(tab => tab.dataset.view === name);
-    crumb.textContent = activeTab
-      ? activeTab.querySelector("span").textContent
-      : "Overview";
+    if (crumb) crumb.textContent = activeTab?.querySelector("span")?.textContent || "Overview";
   }
 
-  tabs.forEach(tab => {
-    tab.addEventListener("click", () => showView(tab.dataset.view));
-  });
+  tabs.forEach(tab => tab.addEventListener("click", () => showView(tab.dataset.view)));
   showView("overview");
 
   const setText = (selector, value) => {
@@ -24,50 +23,58 @@
     if (node) node.textContent = String(value);
   };
 
-  async function refreshDashboard() {
-    const topStatus = document.querySelector(".top-status");
+  function setTopStatus(connected) {
+    const node = document.querySelector(".top-status");
+    if (!node) return;
+    node.replaceChildren();
+    const dot = document.createElement("span");
+    dot.className = connected ? "dot" : "dot amber";
+    node.append(dot, document.createTextNode(connected ? "BACKEND CONNECTED" : "BACKEND NOT CONNECTED"));
+  }
+
+  async function getJSON(path) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
     try {
-      const [healthResponse, statsResponse] = await Promise.all([
-        fetch("/health", { cache: "no-store" }),
-        fetch("/stats", { cache: "no-store" })
+      const response = await fetch(`${API_BASE}${path}`, {
+        method: "GET",
+        cache: "no-store",
+        credentials: "omit",
+        headers: { Accept: "application/json" },
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(`API returned HTTP ${response.status}`);
+      return await response.json();
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
+  async function refreshDashboard() {
+    try {
+      const [health, stats] = await Promise.all([
+        getJSON("/health"),
+        getJSON("/stats")
       ]);
-      if (!healthResponse.ok || !statsResponse.ok) {
-        throw new Error("Backend health check failed");
-      }
-      const health = await healthResponse.json();
-      const stats = await statsResponse.json();
-
       if (health.status !== "healthy" || health.database !== "connected") {
-        throw new Error("Backend is not ready");
+        throw new Error("API health check is not ready");
       }
 
-      if (topStatus) {
-        topStatus.textContent = "BACKEND CONNECTED";
-        topStatus.insertAdjacentHTML("afterbegin", '<span class="dot"></span>');
-      }
-
-      const metrics = [...document.querySelectorAll(".metric")];
-      if (metrics[0]) {
-        setText(".metric:nth-child(1) .metric-value", "Online");
-        const foot = metrics[0].querySelector(".metric-foot");
-        if (foot) foot.textContent = "API and database connected";
-      }
-      if (metrics[1]) {
-        setText(".metric:nth-child(2) .metric-value", "Private");
-        const foot = metrics[1].querySelector(".metric-foot");
-        if (foot) foot.textContent = "Stratum port is not publicly exposed";
-      }
-      if (metrics[3]) {
-        setText(".metric:nth-child(4) .metric-value", "SQLite");
-        const foot = metrics[3].querySelector(".metric-foot");
-        if (foot) foot.textContent = `${stats.workers ?? 0} workers · ${stats.total_shares ?? 0} shares recorded`;
-      }
+      setTopStatus(true);
+      setText(".metric:nth-child(1) .metric-value", "Online");
+      setText(".metric:nth-child(1) .metric-foot", "API and database health check passed");
+      setText(".metric:nth-child(2) .metric-value", "Not verified");
+      setText(".metric:nth-child(2) .metric-foot", "Stratum TCP/TLS status requires a separate runtime check");
+      setText(".metric:nth-child(3) .metric-value", "Node unverified");
+      setText(".metric:nth-child(3) .metric-foot", "Bitcoin Core status is admin-protected");
+      setText(".metric:nth-child(4) .metric-value", "SQLite");
+      setText(".metric:nth-child(4) .metric-foot", `${stats.workers ?? 0} workers · ${stats.total_shares ?? 0} shares recorded`);
 
       const noticeTitle = document.querySelector(".notice b");
       const noticeText = document.querySelector(".notice p");
-      if (noticeTitle) noticeTitle.textContent = "Live backend connected — read-only dashboard.";
+      if (noticeTitle) noticeTitle.textContent = "Backend connected. Live mining is not yet verified.";
       if (noticeText) noticeText.textContent =
-        "Health and aggregate pool statistics are live. Miner registration, share submission, and other write routes are not exposed publicly.";
+        "API health and aggregate database counts are live. This does not prove that an ASIC is connected, that a block can be submitted, or that payouts are operational.";
 
       const workerCard = document.querySelector("#workers .large-empty");
       if (workerCard) {
@@ -75,7 +82,7 @@
         const paragraph = workerCard.querySelector("p");
         if (heading) heading.textContent = `${stats.workers ?? 0} registered workers`;
         if (paragraph) paragraph.textContent =
-          "Aggregate worker count is live. Individual worker records are not displayed on the public dashboard.";
+          "Aggregate worker count is live. Individual worker records remain protected behind admin authentication.";
       }
 
       const shareCard = document.querySelector("#shares .large-empty");
@@ -91,23 +98,17 @@
       if (activity) {
         const heading = activity.querySelector("b");
         const paragraph = activity.querySelector("p");
-        if (heading) heading.textContent =
-          `${stats.accepted_shares ?? 0} accepted shares recorded`;
+        if (heading) heading.textContent = `${stats.accepted_shares ?? 0} accepted shares recorded`;
         if (paragraph) paragraph.textContent =
-          `${stats.rejected_shares ?? 0} rejected and ${stats.pending_validation ?? 0} pending validation. The dashboard displays aggregate counts only.`;
+          `${stats.rejected_shares ?? 0} rejected and ${stats.pending_validation ?? 0} pending validation. Aggregate database totals only, not a live Stratum event stream.`;
       }
 
       const activityTag = document.querySelector(".activity .panel-head .tag");
       if (activityTag) activityTag.textContent = "LIVE AGGREGATE";
-    } catch (error) {
-      if (topStatus) topStatus.textContent = "BACKEND NOT CONNECTED";
-      const firstMetric = document.querySelector(".metric");
-      if (firstMetric) {
-        const value = firstMetric.querySelector(".metric-value");
-        const foot = firstMetric.querySelector(".metric-foot");
-        if (value) value.textContent = "Unavailable";
-        if (foot) foot.textContent = "Waiting for API connection";
-      }
+    } catch (_error) {
+      setTopStatus(false);
+      setText(".metric:nth-child(1) .metric-value", "Unavailable");
+      setText(".metric:nth-child(1) .metric-foot", "Set the API base URL and allow this console origin");
     }
   }
 
