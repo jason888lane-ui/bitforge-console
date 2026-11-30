@@ -15,7 +15,7 @@ Set the backend origin in the `bitforge-api-base` meta tag in `index.html`:
 <meta name="bitforge-api-base" content="https://api.example.com">
 ```
 
-Leave the value empty when the console and API are served from the same origin. The backend must allow the exact console origin in `BITFORGE_CORS_ORIGINS`. The browser never receives the admin API token or individual worker credentials.
+Leave the value empty when the console and API are served from the same origin. For local Ubuntu development, the console also accepts an `?api=http://127.0.0.1:8080` query parameter; this override is restricted to loopback HTTP addresses. The backend must allow the exact console origin in `BITFORGE_CORS_ORIGINS`. The browser never receives the admin API token or individual worker credentials.
 
 ## Security boundaries
 
