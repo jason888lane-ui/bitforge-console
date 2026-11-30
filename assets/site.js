@@ -4,7 +4,22 @@
   const crumb = document.getElementById("crumb");
   const apiMeta = document.querySelector('meta[name="bitforge-api-base"]');
   const configuredBase = (apiMeta?.content || "").trim();
-  const API_BASE = (configuredBase || window.location.origin).replace(/\/+$/, "");
+  const localOverride = new URLSearchParams(window.location.search).get("api");
+  let approvedLocalOverride = "";
+  if (localOverride) {
+    try {
+      const candidate = new URL(localOverride);
+      if (
+        candidate.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(candidate.hostname)
+      ) {
+        approvedLocalOverride = candidate.origin;
+      }
+    } catch (_error) {
+      // Ignore malformed local development overrides.
+    }
+  }
+  const API_BASE = (approvedLocalOverride || configuredBase || window.location.origin).replace(/\/+$/, "");
 
   function showView(name) {
     const selected = document.getElementById(name);
