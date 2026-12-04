@@ -64,11 +64,17 @@ def binomial_forecast(*,spot,threshold,horizon_years,drift,volatility,steps=100)
     if not 0 <= p <= 1:
         raise ValueError("drift/volatility inputs imply an invalid binomial probability")
     boundary=(math.log(threshold/spot)-steps*math.log(d))/(math.log(u)-math.log(d))
-    min_k=math.floor(boundary)+1  # strict S(T)>threshold event
+    min_k=math.floor(boundary)+1
+    # Correct for floating-point boundary error and enforce strict S(T)>K.
+    def terminal(k): return spot*(u**k)*(d**(steps-k))
+    while min_k <= steps and terminal(min_k) <= threshold:
+        min_k += 1
+    while min_k > 0 and terminal(min_k-1) > threshold:
+        min_k -= 1
     probability=_binomial_tail_probability(steps,p,min_k)
     expected=spot*math.exp(drift*horizon_years)
     median_k=min(steps,max(0,math.floor((steps+1)*p)))
-    median=spot*(u**median_k)*(d**(steps-median_k))
+    median=terminal(median_k)
     return BinomialForecast(spot,threshold,steps,horizon_years,drift,volatility,u,d,p,probability,expected,median)
 
 def monte_carlo_forecast(*,spot,threshold,horizon_years,drift,volatility,paths=50000,seed=20261203):
