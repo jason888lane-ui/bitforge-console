@@ -18,11 +18,15 @@ The workflow copies only the actual site files into `dist/` and deploys that dir
 ## Architecture and limits
 
 - **Cloudflare Pages:** static dashboard and hosting guide.
-- **Persistent Linux host:** Bitcoin Core, Bitforge API, database, and any future Stratum service.
+- **Replit:** optional control-plane web application and management API only.
+- **Persistent Linux host:** Bitcoin Core, Stratum TCP gateway, mining API/data plane, and durable event spool.
+- **Managed PostgreSQL:** tenant records, immutable share/accounting ledger, and payout reconciliation.
 - **Network boundary:** do not expose Bitcoin Core RPC (8332) publicly. Expose only explicitly secured application endpoints. Stratum requires a real TCP-capable host and a separately reviewed firewall configuration.
-- **Storage:** the backend Compose file currently uses an unpruned mainnet node (`-prune=0`) and named Docker volumes. The host needs a large, durable SSD and enough headroom for ongoing blockchain growth.
+- **Storage:** the legacy backend Compose file uses named Docker volumes. The production node needs a large, durable SSD and enough headroom for ongoing blockchain growth.
 - **Free tier caveat:** a free static website does not provide free always-on CPU, RAM, disk, bandwidth, or electricity for a Bitcoin full node. Do not treat trial credits or a small free VM as a production mining host.
 
 ## Production status
 
-The backend currently reports `block_submission: NOT_IMPLEMENTED` and validates submitted 80-byte headers only. Complete coinbase construction, full-block submission, production Stratum compatibility, payout accounting, authentication, and end-to-end testing are prerequisites before accepting real ASIC hashpower or representing payouts as available.
+The management REST API's `/jobs` and `/shares` endpoints are header-only and report `block_submission: NOT_IMPLEMENTED`. The separate Stratum module contains coinbase construction and a full-block `submitblock` path behind a disabled-by-default safety flag. That path still requires independent test vectors, end-to-end validation, durable accounting, reorganization handling, and payout reconciliation before accepting customer hashpower or representing payouts as available.
+
+See [the hybrid production architecture](docs/HYBRID_PRODUCTION_ARCHITECTURE.md) for the audited service boundaries, security model, accounting design, deployment environments, and launch gates.
