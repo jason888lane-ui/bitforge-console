@@ -27,6 +27,6 @@ The workflow copies only the actual site files into `dist/` and deploys that dir
 
 ## Production status
 
-The mining backend's documented baseline reports `block_submission: NOT_IMPLEMENTED` and validates submitted 80-byte headers only. Complete coinbase construction, full-block submission, production Stratum compatibility, payout accounting, authentication, and end-to-end testing are prerequisites before accepting real ASIC hashpower or representing payouts as available.
+The management REST API's `/jobs` and `/shares` endpoints are header-only and report `block_submission: NOT_IMPLEMENTED`. The separate Stratum module contains coinbase construction and a full-block `submitblock` path behind a disabled-by-default safety flag. That path still requires independent test vectors, end-to-end validation, durable accounting, reorganization handling, and payout reconciliation before accepting customer hashpower or representing payouts as available.
 
-See [the hybrid production architecture](docs/HYBRID_PRODUCTION_ARCHITECTURE.md) for service boundaries, security, accounting, deployment environments, and launch gates.
+See [the hybrid production architecture](docs/HYBRID_PRODUCTION_ARCHITECTURE.md) for the audited service boundaries, security model, accounting design, deployment environments, and launch gates.
