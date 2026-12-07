@@ -16,6 +16,12 @@ Replit is not the Stratum host, Bitcoin full-node host, payout signer, or durabl
 
 The existing static console remains a separate frontend deployment. The existing archived `bitforge-backend` repository is the mining implementation reference and must be deliberately restored or migrated before production code changes are made. The separate `bitforge-omega-quant` repository is not part of this system.
 
+### Existing backend audit snapshot
+
+The archived backend is not an empty prototype. Its Stratum module already implements subscription and authorization, extranonce allocation, difficulty/job notifications, share validation, coinbase construction (including witness-commitment handling), candidate block assembly, and a `submitblock` call guarded by `BITFORGE_ENABLE_BLOCK_SUBMISSION`. It also contains an initial PPLNS allocation routine.
+
+However, the management REST API's `/jobs` and `/shares` routes remain header-only and explicitly report block submission as not implemented. The Stratum path still needs independent protocol and Bitcoin test vectors, end-to-end submission tests, durable event delivery, robust reorg/reconciliation handling, multi-tenant isolation, and production database/payout controls. Existing code is a foundation to audit and test, not a production certification.
+
 ## 2. System topology
 
 ```text
