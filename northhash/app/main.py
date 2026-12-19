@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import DateTime, Integer, String, create_engine, select, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -67,6 +67,8 @@ class WorkerCreate(BaseModel):
 
 
 class WorkerView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     worker_name: str
     model: str
