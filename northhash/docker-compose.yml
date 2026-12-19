@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-northhash}
+      POSTGRES_USER: ${POSTGRES_USER:-northhash}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - northhash-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-northhash} -d ${POSTGRES_DB:-northhash}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [private]
+
+  bitcoin:
+    image: bitcoin/bitcoin:28.1
+    restart: unless-stopped
+    command:
+      - -regtest=1
+      - -server=1
+      - -listen=0
+      - -rpcbind=0.0.0.0
+      - -rpcallowip=172.31.0.0/24
+      - -rpcuser=${BITCOIN_RPC_USER:?Set BITCOIN_RPC_USER in .env}
+      - -rpcpassword=${BITCOIN_RPC_PASSWORD:?Set BITCOIN_RPC_PASSWORD in .env}
+      - -fallbackfee=0.0002
+      - -printtoconsole=1
+    volumes:
+      - northhash-bitcoin:/home/bitcoin/.bitcoin
+    networks: [private]
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-northhash}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-northhash}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private]
+
+volumes:
+  northhash-postgres:
+  northhash-bitcoin:
+
+networks:
+  private:
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
