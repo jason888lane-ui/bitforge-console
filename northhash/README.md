@@ -11,6 +11,7 @@ This directory is the first implementation foundation inside the existing Bitfor
 - Bearer-token protection for write and operational endpoints
 - Docker Compose development stack with PostgreSQL and a Bitcoin Core **regtest** node
 - Health and miner inventory endpoints
+- Public-facing pre-release landing page at `site/index.html`
 
 ## Not production mining yet
 
@@ -19,12 +20,15 @@ This foundation does **not** currently accept real ASIC shares, construct/submit
 ## Quick start
 
 1. Copy `.env.example` to `.env`.
-2. Replace both secrets with long random values. Keep `.env` private.
+2. Replace all placeholder passwords and tokens with long, unique random values. Keep `.env` private.
 3. Run `docker compose up --build -d` from this directory.
 4. Check `GET http://localhost:8080/health`.
-5. Register an explicitly authorized test miner with a bearer token:
+5. Load the environment variables in your shell before making authenticated requests:
 
 ```bash
+set -a
+. ./.env
+set +a
 curl -X POST http://localhost:8080/api/workers \
   -H "Authorization: Bearer $NORTHHASH_API_TOKEN" \
   -H "Content-Type: application/json" \
