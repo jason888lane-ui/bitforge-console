@@ -30,5 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check dashboard JavaScript syntax
+        run: node --check assets/site.js
       - name: Test secure Pages API proxy
         run: node --experimental-default-type=module --test tests/pages-functions/*.test.js
