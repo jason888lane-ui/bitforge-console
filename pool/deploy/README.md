@@ -28,7 +28,7 @@ The submodule is pinned to release 2.4.6. Do not update it to a floating main br
 ## 2. Configure a private regtest pool
 
 ```bash
-cp ../blitzpool.example.toml blitzpool.toml
+cp ../../../deploy/bitforge.regtest.toml.example blitzpool.toml
 cp .env.example .env
 ```
 
@@ -39,7 +39,7 @@ Set these values in blitzpool.toml for regtest:
 - [bitcoin_rpc] port = 18443
 - [tdp] bitcoin_core_version = 32 (or leave the documented default if it is 32)
 
-Set BITCOIN_CHAIN=regtest in .env.
+Set BITCOIN_CHAIN=regtest and PG_PASSWORD to the same database password used in blitzpool.toml in .env.
 
 Generate the Stratum V2 authority key:
 
