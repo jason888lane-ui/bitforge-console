@@ -72,24 +72,45 @@ docker compose logs --tail=100 front back bitcoin
 
 The pool uses two processes: front (miner connections and API) and back (payout, stats, notifications). PostgreSQL and Valkey are internal services and should not be exposed publicly.
 
-The simple setup publishes Stratum TCP ports 3333 and 3339 and HTTP API port 3334. Do not expose port 3334 publicly without a TLS reverse proxy and an access-control policy. Do not expose Bitcoin Core RPC or the IPC socket.
+The simple setup publishes Stratum TCP ports 3333 and 3339 and HTTP API port 3334. In simple-setup/docker-compose.yml, bind the API mapping to 127.0.0.1:3334:3334 or remove the host mapping; the operator adapter reaches front:3334 over the private Docker network. Do not expose port 3334, operator port 8000, Bitcoin Core RPC, or the IPC socket publicly.
 
-## 5. Mainnet deployment
+
+## 5. Start the authenticated BITFORGE operator adapter
+
+From the repository root, create the adapter's private environment file:
+
+```bash
+cp pool/deploy/operator-api.env.example pool/deploy/.env
+openssl rand -hex 32
+```
+
+Put the generated 64-character token in BITFORGE_API_TOKEN. Set BITCOIN_RPC_PASSWORD to the exact RPC password used in simple-setup/bitcoin.conf and blitzpool.toml. Keep pool/deploy/.env private; it is ignored by Git.
+
+Start the adapter on the private Blitzpool Docker network:
+
+```bash
+docker compose -f pool/deploy/operator-api.compose.yml up -d --build
+docker compose -f pool/deploy/operator-api.compose.yml ps
+```
+
+The adapter is published only on 127.0.0.1:8000. It proxies read-only engine health, pool summary, share totals, worker history, and Bitcoin node status behind BITFORGE_API_TOKEN. The Pages Functions proxy should reach this adapter through a named HTTPS tunnel or reverse proxy; set Cloudflare Pages POOL_API_ORIGIN to that HTTPS hostname and POOL_API_TOKEN to the same token. Never put the token in browser JavaScript.
+
+## 6. Mainnet deployment
 
 Only after regtest validation:
 - Use a dedicated GCP Compute Engine Linux VM, not Android/Andronix.
 - Configure network = "mainnet", BITCOIN_CHAIN=main, and Bitcoin RPC port 8332.
 - Set unique strong database, RPC, and SV2 key material. Store secrets outside Git.
 - Attach persistent disks and verify restart/restore procedures for Bitcoin Core, PostgreSQL, and Valkey.
-- Allow inbound TCP 3333/3339 for Solo miners. If PPLNS is enabled, also allow 3340/3349. Keep 3334 private or behind authenticated HTTPS. Keep 8332 and IPC private.
+- Allow inbound TCP 3333/3339 for Solo miners. If PPLNS is enabled, also allow 3340/3349. Keep 3334 private to the Docker network or bound to loopback. Keep 8000 bound to loopback and expose it only through the authenticated HTTPS tunnel. Keep 8332 and IPC private.
 - Wait for Bitcoin Core initial synchronization and verify the engine reports the expected network before advertising the pool.
 - Begin with a capped private pilot and independently verify submitted blocks, coinbase outputs, confirmations, and reorg handling.
 
-## 6. Payout model and operating capital
+## 7. Payout model and operating capital
 
 The pinned engine supports Solo and PPLNS-style non-custodial coinbase payouts. It does not implement FPPS. Do not advertise FPPS, PPS, or guaranteed daily earnings. FPPS would require a separate audited payout engine and working-capital reserve; it is not enabled by this build.
 
-## 7. ASIC connection
+## 8. ASIC connection
 
 Once the pool is reachable, configure each miner you own or are authorized to administer with:
 - URL for PPLNS: stratum+tcp://YOUR_POOL_PUBLIC_IP:3340 (only if PPLNS is enabled); Solo: stratum+tcp://YOUR_POOL_PUBLIC_IP:3333
