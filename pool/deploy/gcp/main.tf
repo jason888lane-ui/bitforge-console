@@ -74,8 +74,8 @@ resource "google_compute_instance" "pool" {
 }
 
 resource "google_compute_firewall" "stratum" {
-  name    = "${var.name}-stratum"
-  network = var.network
+  name        = "${var.name}-stratum"
+  network     = var.network
   target_tags = ["bitforge-pool"]
 
   allow {
@@ -88,8 +88,8 @@ resource "google_compute_firewall" "stratum" {
 }
 
 resource "google_compute_firewall" "ssh" {
-  name    = "${var.name}-ssh"
-  network = var.network
+  name        = "${var.name}-ssh"
+  network     = var.network
   target_tags = ["bitforge-pool"]
 
   allow {
