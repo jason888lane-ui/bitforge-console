@@ -25,11 +25,11 @@ The workflow copies only the actual site files into `dist/` and deploys that dir
 
 ## Production status
 
-The backend currently reports `block_submission: NOT_IMPLEMENTED` and validates submitted 80-byte headers only. Complete coinbase construction, full-block submission, production Stratum compatibility, payout accounting, authentication, and end-to-end testing are prerequisites before accepting real ASIC hashpower or representing payouts as available.
+The legacy backend is not the active mining engine. The new pinned Blitzpool engine in `pool/engine/blitzpool` is the intended mining data plane. It has not yet been deployed or validated end-to-end; do not accept production ASIC hashpower until the regtest, security, restore, and pilot release gates in `pool/README.md` pass.
 
 ## BITFORGE Bitcoin pool backend
 
-The clean pool backend and pinned mining engine are in [pool/](pool/README.md). The mining engine is pinned as a submodule; clone with `--recurse-submodules`. See [the regtest/GCP deployment runbook](pool/deploy/README.md). The public console remains a static Cloudflare Worker asset bundle; the pool engine and Bitcoin node belong on a persistent Linux host such as GCP Compute Engine.
+The clean pool backend and pinned mining engine are in [pool/](pool/README.md). The mining engine is pinned as a submodule; clone the implementation branch with `--branch codex/bitforge-new-pool-core --recurse-submodules`. See [the regtest/GCP deployment runbook](pool/deploy/README.md). The public console remains a static Cloudflare Pages site with Pages Functions; the pool engine and Bitcoin node belong on a persistent Linux host such as GCP Compute Engine.
 
 ### Secure dashboard API proxy
 
