@@ -1,0 +1,32 @@
+name: BITFORGE Console CI
+
+on:
+  pull_request:
+    paths:
+      - "functions/**"
+      - "assets/site.js"
+      - "index.html"
+      - "wrangler.jsonc"
+      - ".github/workflows/console-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "functions/**"
+      - "assets/site.js"
+      - "index.html"
+      - "wrangler.jsonc"
+      - ".github/workflows/console-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pages-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test secure Pages API proxy
+        run: node --experimental-default-type=module --test functions/tests/*.test.js
