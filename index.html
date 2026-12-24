@@ -76,8 +76,8 @@
         </article>
         <article class="metric">
           <div class="metric-label">ACCOUNTING STORE <span>04</span></div>
-          <div class="metric-value">Local SQLite</div>
-          <div class="metric-foot"><span class="dot amber"></span> Persistent hosting required</div>
+          <div class="metric-value">Not connected</div>
+          <div class="metric-foot"><span class="dot amber"></span> PostgreSQL + Valkey required</div>
         </article>
       </div>
 
@@ -89,12 +89,12 @@
           </div>
           <div class="check-row">
             <span class="check-mark done">✓</span>
-            <div><b>Existing Python application</b><small>Blitzpool 2.4.6 pinned; API adapter source added</small></div>
+            <div><b>Pinned Bitcoin mining engine</b><small>Blitzpool 2.4.6 pinned; API adapter source added</small></div>
             <span class="state ready">VERIFIED</span>
           </div>
           <div class="check-row">
             <span class="check-mark done">✓</span>
-            <div><b>Local database integrity</b><small>Python API lint and unit tests pass in CI</small></div>
+            <div><b>Operator API tests</b><small>Python API lint and unit tests pass in CI</small></div>
             <span class="state ready">VERIFIED</span>
           </div>
           <div class="check-row">
@@ -114,7 +114,7 @@
           </div>
           <div class="check-row last">
             <span class="check-mark pending">!</span>
-            <div><b>Worker proxy secrets and live engine metrics still required</b><small>Authentication, permissions, and CORS review</small></div>
+            <div><b>Dashboard API integration</b><small>Worker proxy secrets and live engine metrics still required</small></div>
             <span class="state pending">PENDING</span>
           </div>
         </article>
@@ -122,11 +122,11 @@
         <article class="panel">
           <div class="eyebrow">SYSTEM ARCHITECTURE</div>
           <h2>Service map</h2>
-          <div class="service-row"><span class="service-icon">W</span><span><b>Web dashboard</b><small>Cloudflare Worker assets + API proxy</small></span><span class="state ready">READY TO DEPLOY</span></div>
-          <div class="service-row"><span class="service-icon">A</span><span><b>FastAPI</b><small>Operator adapter · port 8000</small></span><span class="state pending">LOCAL</span></div>
-          <div class="service-row"><span class="service-icon">S</span><span><b>Stratum</b><small>Blitzpool Rust · V1/V2 TCP</small></span><span class="state pending">LOCAL</span></div>
-          <div class="service-row"><span class="service-icon">₿</span><span><b>Bitcoin Core</b><small>Bitcoin Core 31/32 · IPC/TDP</small></span><span class="state pending">TEST ONLY</span></div>
-          <div class="service-row"><span class="service-icon">D</span><span><b>Accounting database</b><small>PostgreSQL + Valkey</small></span><span class="state pending">LOCAL</span></div>
+          <div class="service-row"><span class="service-icon">W</span><span><b>Web dashboard</b><small>Cloudflare Worker assets + API proxy</small></span><span class="state ready">CODED · NOT DEPLOYED</span></div>
+          <div class="service-row"><span class="service-icon">A</span><span><b>FastAPI</b><small>Operator adapter · port 8000</small></span><span class="state pending">NOT DEPLOYED</span></div>
+          <div class="service-row"><span class="service-icon">S</span><span><b>Stratum</b><small>Blitzpool Rust · V1/V2 TCP</small></span><span class="state pending">NOT DEPLOYED</span></div>
+          <div class="service-row"><span class="service-icon">₿</span><span><b>Bitcoin Core</b><small>Bitcoin Core 31/32 · IPC/TDP</small></span><span class="state pending">NOT DEPLOYED</span></div>
+          <div class="service-row"><span class="service-icon">D</span><span><b>Accounting database</b><small>PostgreSQL + Valkey</small></span><span class="state pending">NOT DEPLOYED</span></div>
         </article>
       </div>
 
