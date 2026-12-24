@@ -97,6 +97,45 @@ docker compose -f pool/deploy/operator-api.compose.yml ps
 
 The adapter is published only on 127.0.0.1:8000. It proxies read-only engine health, pool summary, share totals, worker history, and Bitcoin node status behind BITFORGE_API_TOKEN. The Pages Functions proxy should reach this adapter through a named HTTPS tunnel or reverse proxy; set Cloudflare Pages POOL_API_ORIGIN to that HTTPS hostname and POOL_API_TOKEN to the same token. Never put the token in browser JavaScript.
 
+## GCP Compute Engine host (infrastructure only)
+
+The Terraform files in `pool/deploy/gcp/` create a starter Linux host, a reserved regional IPv4 address, and a 300 GB persistent data disk. The startup script installs Docker and moves Docker's data root onto that disk. It does **not** deploy the pool, configure secrets, or start miners.
+
+**This creates billable Google Cloud resources. Do not run `terraform apply` until you have reviewed the plan, confirmed billing is enabled, and approved the recurring costs.** A static IPv4 address, VM uptime, persistent disk, snapshots, network egress, and Bitcoin traffic can all incur charges. The `e2-standard-4` and 300 GB disk are starter assumptions, not a cost guarantee or capacity certification.
+
+From a machine with Terraform and the Google Cloud CLI installed:
+
+```bash
+gcloud auth application-default login
+gcloud config set project YOUR_GCP_PROJECT_ID
+cd pool/deploy/gcp
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Edit `terraform.tfvars`: set the real project ID and your current public IPv4 as a single-host CIDR (for example `198.51.100.20/32`). Do not broaden the SSH rule to the whole internet.
+
+```bash
+terraform init
+terraform fmt -check
+terraform validate
+terraform plan -out=bitforge.plan
+# Review the plan and monthly cost exposure before proceeding.
+terraform apply bitforge.plan
+terraform output
+```
+
+After the VM is ready, SSH using the printed command. Clone this branch with its pinned engine, then run the regtest smoke test before any mainnet configuration:
+
+```bash
+git clone --branch codex/bitforge-new-pool-core --recurse-submodules https://github.com/jason888lane-ui/bitforge-console.git
+cd bitforge-console
+bash pool/deploy/regtest-smoke.sh
+```
+
+The smoke test deletes its temporary Docker volumes, so do not run it after creating production data on that host. For mainnet, follow the remaining deployment steps, use strong independently generated secrets, set up backups and restore tests, and only then expose the Stratum ports. The Terraform firewall intentionally does not open SSH globally, Bitcoin RPC, the pool HTTP API, or the operator API.
+
+To remove the infrastructure after taking any needed backups: `terraform destroy` (this deletes the VM, static IP, and persistent disk; export and preserve any data first).
+
 ## 6. Mainnet deployment
 
 Only after regtest validation:
