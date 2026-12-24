@@ -38,6 +38,15 @@ jobs:
       - run: ruff check src tests
       - run: pytest -q
       - run: docker build -t bitforge-pool-core:test .
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Validate GCP infrastructure configuration
+        working-directory: .
+        run: |
+          terraform fmt -check -recursive pool/deploy/gcp
+          terraform -chdir=pool/deploy/gcp init -backend=false
+          terraform -chdir=pool/deploy/gcp validate
       - name: Install mining engine build dependencies
         run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config capnproto libcapnp-dev
       - uses: dtolnay/rust-toolchain@stable
