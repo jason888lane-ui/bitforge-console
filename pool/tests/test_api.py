@@ -1,5 +1,5 @@
-from pydantic import SecretStr
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from bitforge_pool import auth, main
 from bitforge_pool.config import Settings
