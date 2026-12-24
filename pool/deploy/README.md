@@ -50,17 +50,17 @@ docker compose run --rm --no-deps front --sv2-keygen
 
 Copy the printed private key into [sv2] authority_privkey_hex in blitzpool.toml. Keep it secret and back it up securely. Do not commit blitzpool.toml or .env.
 
-## 3. Enable PPLNS for pooled mining (optional)
+## 3. PPLNS pooled mining
 
-The starter file runs Solo by default. To run a shared PPLNS pool, create a regtest fee address first. Start only the bundled Bitcoin node:
+The supplied BITFORGE regtest configuration enables PPLNS by default with a 1.5% example fee, low test difficulty, and a placeholder fee address. Generate a valid regtest fee address before starting the pool. Start only the bundled Bitcoin node:
 
 ```bash
 docker compose --profile bitcoin up -d bitcoin
-docker compose exec bitcoin bitcoin-cli -datadir=/app/data -conf=/app/bitcoin.conf -regtest createwallet bitforge-fees
-docker compose exec bitcoin bitcoin-cli -datadir=/app/data -conf=/app/bitcoin.conf -regtest getnewaddress pool-fees bech32
+docker compose exec bitcoin /app/bin/bitcoin-cli -chain=regtest -rpcuser=blitzpool -rpcpassword=YOUR_RPC_PASSWORD createwallet bitforge-fees
+docker compose exec bitcoin /app/bin/bitcoin-cli -chain=regtest -rpcuser=blitzpool -rpcpassword=YOUR_RPC_PASSWORD -rpcwallet=bitforge-fees getnewaddress pool-fees bech32
 ```
 
-Edit the copied blitzpool.toml: uncomment/add the [pplns] section and put the returned regtest address in fee_address. The example uses a 1.5% pool fee; change it only after deciding and documenting the pool's fee policy. In simple-setup/docker-compose.yml, publish ports 3340 and 3349 on the front service for PPLNS miners. The default Solo ports remain 3333 and 3339.
+Put the returned regtest address in the existing [pplns] fee_address setting. The example uses a 1.5% pool fee; treat this as a test value, and explicitly approve and publish the fee policy before mainnet. In simple-setup/docker-compose.yml, uncomment ports 3340 and 3349 on the front service for PPLNS miners. Solo ports remain 3333 and 3339.
 
 ## 4. Start regtest services
 
