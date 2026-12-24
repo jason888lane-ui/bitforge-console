@@ -9,9 +9,11 @@
     pages.forEach(page => page.classList.toggle("active", page === selected));
     tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.view === name));
     const activeTab = tabs.find(tab => tab.dataset.view === name);
-    crumb.textContent = activeTab
-      ? activeTab.querySelector("span").textContent
-      : "Overview";
+    if (crumb) {
+      crumb.textContent = activeTab
+        ? activeTab.querySelector("span")?.textContent ?? "Overview"
+        : "Overview";
+    }
   }
 
   tabs.forEach(tab => {
@@ -24,90 +26,106 @@
     if (node) node.textContent = String(value);
   };
 
+  const setMetric = (index, value, foot) => {
+    const metric = document.querySelectorAll(".metric")[index];
+    if (!metric) return;
+    const valueNode = metric.querySelector(".metric-value");
+    const footNode = metric.querySelector(".metric-foot");
+    if (valueNode) valueNode.textContent = value;
+    if (footNode) footNode.textContent = foot;
+  };
+
+  const setEmptyCard = (selector, headingText, paragraphText) => {
+    const card = document.querySelector(selector);
+    if (!card) return;
+    const heading = card.querySelector("h2, b");
+    const paragraph = card.querySelector("p");
+    if (heading) heading.textContent = headingText;
+    if (paragraph) paragraph.textContent = paragraphText;
+  };
+
   async function refreshDashboard() {
     const topStatus = document.querySelector(".top-status");
     try {
-      const [healthResponse, statsResponse] = await Promise.all([
-        fetch("/health", { cache: "no-store" }),
-        fetch("/stats", { cache: "no-store" })
+      const responses = await Promise.all([
+        fetch("/api/pool/health", { cache: "no-store" }),
+        fetch("/api/pool/node/status", { cache: "no-store" }),
+        fetch("/api/pool/node/template", { cache: "no-store" })
       ]);
-      if (!healthResponse.ok || !statsResponse.ok) {
-        throw new Error("Backend health check failed");
-      }
-      const health = await healthResponse.json();
-      const stats = await statsResponse.json();
 
-      if (health.status !== "healthy" || health.database !== "connected") {
-        throw new Error("Backend is not ready");
+      if (responses.some(response => !response.ok)) {
+        throw new Error("Pool API is not available");
+      }
+
+      const [health, node, template] = await Promise.all(
+        responses.map(response => response.json())
+      );
+
+      if (health.status !== "ONLINE") {
+        throw new Error("Operator API is not ready");
       }
 
       if (topStatus) {
-        topStatus.textContent = "BACKEND CONNECTED";
-        topStatus.insertAdjacentHTML("afterbegin", '<span class="dot"></span>');
+        topStatus.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        topStatus.append(dot, document.createTextNode(" BITCOIN NODE CONNECTED"));
       }
 
-      const metrics = [...document.querySelectorAll(".metric")];
-      if (metrics[0]) {
-        setText(".metric:nth-child(1) .metric-value", "Online");
-        const foot = metrics[0].querySelector(".metric-foot");
-        if (foot) foot.textContent = "API and database connected";
-      }
-      if (metrics[1]) {
-        setText(".metric:nth-child(2) .metric-value", "Private");
-        const foot = metrics[1].querySelector(".metric-foot");
-        if (foot) foot.textContent = "Stratum port is not publicly exposed";
-      }
-      if (metrics[3]) {
-        setText(".metric:nth-child(4) .metric-value", "SQLite");
-        const foot = metrics[3].querySelector(".metric-foot");
-        if (foot) foot.textContent = `${stats.workers ?? 0} workers · ${stats.total_shares ?? 0} shares recorded`;
-      }
+      setMetric(0, "Online", "BITFORGE operator API responding");
+      setMetric(1, "Not verified", "Stratum listener and miner sessions not probed");
+      setMetric(
+        2,
+        node.chain ?? "Unknown",
+        `${node.blocks ?? "—"} blocks · ${node.network_matches ? "expected network" : "NETWORK MISMATCH"}`
+      );
+      setMetric(3, "Not reported", "Database and payout process health not exposed here");
 
       const noticeTitle = document.querySelector(".notice b");
       const noticeText = document.querySelector(".notice p");
-      if (noticeTitle) noticeTitle.textContent = "Live backend connected — read-only dashboard.";
-      if (noticeText) noticeText.textContent =
-        "Health and aggregate pool statistics are live. Miner registration, share submission, and other write routes are not exposed publicly.";
-
-      const workerCard = document.querySelector("#workers .large-empty");
-      if (workerCard) {
-        const heading = workerCard.querySelector("h2");
-        const paragraph = workerCard.querySelector("p");
-        if (heading) heading.textContent = `${stats.workers ?? 0} registered workers`;
-        if (paragraph) paragraph.textContent =
-          "Aggregate worker count is live. Individual worker records are not displayed on the public dashboard.";
+      if (noticeTitle) {
+        noticeTitle.textContent = node.network_matches
+          ? "Bitcoin Core connected — miner activity is not yet verified."
+          : "Bitcoin network mismatch — do not connect miners.";
+      }
+      if (noticeText) {
+        noticeText.textContent =
+          `Node template height ${template.height ?? "unknown"} with ${template.transactions ?? 0} transactions. This confirms node/template access only; it does not prove Stratum connectivity, accepted shares, accounting, or payouts.`;
       }
 
-      const shareCard = document.querySelector("#shares .large-empty");
-      if (shareCard) {
-        const heading = shareCard.querySelector("h2");
-        const paragraph = shareCard.querySelector("p");
-        if (heading) heading.textContent = `${stats.total_shares ?? 0} recorded shares`;
-        if (paragraph) paragraph.textContent =
-          `${stats.accepted_shares ?? 0} accepted · ${stats.rejected_shares ?? 0} rejected · ${stats.pending_validation ?? 0} pending validation.`;
-      }
+      setEmptyCard(
+        "#workers .large-empty",
+        "Miner connections not reported",
+        "Worker and session counts will appear after the mining engine metrics are integrated."
+      );
+      setEmptyCard(
+        "#shares .large-empty",
+        "Share totals not reported",
+        "Accepted and rejected share counts are not inferred from node status."
+      );
 
       const activity = document.querySelector(".activity .empty");
       if (activity) {
         const heading = activity.querySelector("b");
         const paragraph = activity.querySelector("p");
-        if (heading) heading.textContent =
-          `${stats.accepted_shares ?? 0} accepted shares recorded`;
+        if (heading) heading.textContent = "No verified share feed";
         if (paragraph) paragraph.textContent =
-          `${stats.rejected_shares ?? 0} rejected and ${stats.pending_validation ?? 0} pending validation. The dashboard displays aggregate counts only.`;
+          "The Bitcoin node is reachable. A live share feed will be displayed only after engine metrics are connected.";
       }
 
       const activityTag = document.querySelector(".activity .panel-head .tag");
-      if (activityTag) activityTag.textContent = "LIVE AGGREGATE";
-    } catch (error) {
-      if (topStatus) topStatus.textContent = "BACKEND NOT CONNECTED";
-      const firstMetric = document.querySelector(".metric");
-      if (firstMetric) {
-        const value = firstMetric.querySelector(".metric-value");
-        const foot = firstMetric.querySelector(".metric-foot");
-        if (value) value.textContent = "Unavailable";
-        if (foot) foot.textContent = "Waiting for API connection";
+      if (activityTag) activityTag.textContent = "NODE DATA ONLY";
+    } catch {
+      if (topStatus) {
+        topStatus.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = "dot amber";
+        topStatus.append(dot, document.createTextNode(" POOL API NOT CONNECTED"));
       }
+      setMetric(0, "Unavailable", "Waiting for secure API connection");
+      setMetric(1, "Not verified", "Stratum listener status unavailable");
+      setMetric(2, "Unknown", "Bitcoin node status unavailable");
+      setMetric(3, "Not reported", "Accounting status unavailable");
     }
   }
 
