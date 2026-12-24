@@ -33,9 +33,9 @@ The clean pool backend and pinned mining engine are in [pool/](pool/README.md). 
 
 ### Secure dashboard API proxy
 
-The Pages Functions proxy exposes only three allowlisted GET routes to the private FastAPI operator adapter. In the Cloudflare Dashboard, open Workers & Pages → bitforge-console → Settings → Variables and Secrets, then add these values for the Production environment:
+The Pages Functions proxy exposes only explicitly allowlisted GET routes to the private FastAPI operator adapter. In the Cloudflare Dashboard, open Workers & Pages → bitforge-console → Settings → Variables and Secrets, then add these values for the Production environment:
 
 - POOL_API_ORIGIN — HTTPS origin reachable by Pages Functions (for example, a protected Cloudflare Tunnel to the GCP host).
 - POOL_API_TOKEN — secret value matching BITFORGE_API_TOKEN on the adapter.
 
-The deployment workflow copies the functions directory into the Pages artifact. Never put the token in assets/site.js or any browser bundle. Do not expose Bitcoin Core RPC or IPC publicly. The dashboard currently displays node/template status only; live Stratum workers, share counts, and accounting remain unintegrated.
+The deployment workflow copies the functions directory into the Pages artifact. Never put the token in assets/site.js or any browser bundle. Do not expose Bitcoin Core RPC or IPC publicly. The dashboard displays engine health, aggregate miner count/hashrate, share totals, and Bitcoin node status. Individual worker details, payout ledger views, and payout execution are not integrated.
