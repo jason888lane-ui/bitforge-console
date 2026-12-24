@@ -1,0 +1,9 @@
+project_id   = "REPLACE_WITH_YOUR_GCP_PROJECT_ID"
+region       = "us-central1"
+zone         = "us-central1-a"
+name         = "bitforge-pool"
+machine_type = "e2-standard-4"
+data_disk_gb = 300
+network      = "default"
+admin_cidr   = "REPLACE_WITH_YOUR_PUBLIC_IPV4/32"
+environment  = "pilot"
