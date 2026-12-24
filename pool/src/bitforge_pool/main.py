@@ -1,12 +1,13 @@
 import asyncio
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException
 
 from bitforge_pool.auth import require_api_token
 from bitforge_pool.bitcoin_rpc import BitcoinRPC, BitcoinRPCError
 from bitforge_pool.config import get_settings
 
-app = FastAPI(title="BITFORGE Pool API", version="0.1.1")
+app = FastAPI(title="BITFORGE Pool API", version="0.2.0")
 
 
 def rpc_client() -> BitcoinRPC:
@@ -19,6 +20,28 @@ def rpc_client() -> BitcoinRPC:
         else None,
         cookie_file=settings.bitcoin_cookie_file,
     )
+
+
+async def pool_engine_get(
+    path: str,
+    transport: httpx.AsyncBaseTransport | None = None,
+):
+    settings = get_settings()
+    url = settings.pool_engine_api_url.rstrip("/") + path
+    try:
+        async with httpx.AsyncClient(
+            timeout=settings.pool_engine_api_timeout_seconds,
+            transport=transport,
+        ) as client:
+            response = await client.get(url, headers={"accept": "application/json"})
+            response.raise_for_status()
+            payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="Mining engine API unavailable") from exc
+
+    if not isinstance(payload, (dict, list)):
+        raise HTTPException(status_code=503, detail="Mining engine API returned invalid data")
+    return payload
 
 
 @app.get("/health")
@@ -67,3 +90,38 @@ async def node_template_probe():
         "coinbasevalue_sats": template.get("coinbasevalue"),
         "submission_enabled": False,
     }
+
+
+@app.get("/api/v1/pool/health", dependencies=[Depends(require_api_token)])
+async def pool_health():
+    return await pool_engine_get("/api/health")
+
+
+@app.get("/api/v1/pool/summary", dependencies=[Depends(require_api_token)])
+async def pool_summary():
+    return await pool_engine_get("/api/pool")
+
+
+@app.get("/api/v1/pool/shares", dependencies=[Depends(require_api_token)])
+async def pool_shares():
+    return await pool_engine_get("/api/info/shares")
+
+
+@app.get("/api/v1/pool/workers", dependencies=[Depends(require_api_token)])
+async def pool_workers():
+    return await pool_engine_get("/api/info/workers")
+
+
+@app.get("/api/v1/pool/accepted", dependencies=[Depends(require_api_token)])
+async def pool_accepted():
+    return await pool_engine_get("/api/info/accepted")
+
+
+@app.get("/api/v1/pool/rejected", dependencies=[Depends(require_api_token)])
+async def pool_rejected():
+    return await pool_engine_get("/api/info/rejected")
+
+
+@app.get("/api/v1/pool/info", dependencies=[Depends(require_api_token)])
+async def pool_info():
+    return await pool_engine_get("/api/info")
