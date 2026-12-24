@@ -9,108 +9,53 @@
     pages.forEach(page => page.classList.toggle("active", page === selected));
     tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.view === name));
     const activeTab = tabs.find(tab => tab.dataset.view === name);
-    crumb.textContent = activeTab
-      ? activeTab.querySelector("span").textContent
-      : "Overview";
+    crumb.textContent = activeTab?.querySelector("span")?.textContent || "Overview";
   }
 
-  tabs.forEach(tab => {
-    tab.addEventListener("click", () => showView(tab.dataset.view));
-  });
+  tabs.forEach(tab => tab.addEventListener("click", () => showView(tab.dataset.view)));
   showView("overview");
 
-  const setText = (selector, value) => {
-    const node = document.querySelector(selector);
-    if (node) node.textContent = String(value);
-  };
-
-  async function refreshDashboard() {
+  async function refreshHealth() {
     const topStatus = document.querySelector(".top-status");
+    const apiMetric = document.querySelector(".metric:nth-child(1)");
+    const value = apiMetric?.querySelector(".metric-value");
+    const foot = apiMetric?.querySelector(".metric-foot");
     try {
-      const [healthResponse, statsResponse] = await Promise.all([
-        fetch("/health", { cache: "no-store" }),
-        fetch("/stats", { cache: "no-store" })
-      ]);
-      if (!healthResponse.ok || !statsResponse.ok) {
-        throw new Error("Backend health check failed");
-      }
-      const health = await healthResponse.json();
-      const stats = await statsResponse.json();
-
-      if (health.status !== "healthy" || health.database !== "connected") {
-        throw new Error("Backend is not ready");
-      }
-
+      const response = await fetch("/health", {
+        method: "GET",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) throw new Error("Health endpoint returned HTTP " + response.status);
+      const health = await response.json();
+      if (value) value.textContent = "Frontend healthy";
+      if (foot) foot.textContent = "Static dashboard container is responding";
       if (topStatus) {
-        topStatus.textContent = "BACKEND CONNECTED";
-        topStatus.insertAdjacentHTML("afterbegin", '<span class="dot"></span>');
+        topStatus.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        topStatus.append(dot, document.createTextNode(" DASHBOARD ONLINE"));
       }
-
-      const metrics = [...document.querySelectorAll(".metric")];
-      if (metrics[0]) {
-        setText(".metric:nth-child(1) .metric-value", "Online");
-        const foot = metrics[0].querySelector(".metric-foot");
-        if (foot) foot.textContent = "API and database connected";
-      }
-      if (metrics[1]) {
-        setText(".metric:nth-child(2) .metric-value", "Private");
-        const foot = metrics[1].querySelector(".metric-foot");
-        if (foot) foot.textContent = "Stratum port is not publicly exposed";
-      }
-      if (metrics[3]) {
-        setText(".metric:nth-child(4) .metric-value", "SQLite");
-        const foot = metrics[3].querySelector(".metric-foot");
-        if (foot) foot.textContent = `${stats.workers ?? 0} workers · ${stats.total_shares ?? 0} shares recorded`;
-      }
-
       const noticeTitle = document.querySelector(".notice b");
       const noticeText = document.querySelector(".notice p");
-      if (noticeTitle) noticeTitle.textContent = "Live backend connected — read-only dashboard.";
+      if (noticeTitle) noticeTitle.textContent = "Dashboard service online — mining backend is not verified.";
       if (noticeText) noticeText.textContent =
-        "Health and aggregate pool statistics are live. Miner registration, share submission, and other write routes are not exposed publicly.";
-
-      const workerCard = document.querySelector("#workers .large-empty");
-      if (workerCard) {
-        const heading = workerCard.querySelector("h2");
-        const paragraph = workerCard.querySelector("p");
-        if (heading) heading.textContent = `${stats.workers ?? 0} registered workers`;
-        if (paragraph) paragraph.textContent =
-          "Aggregate worker count is live. Individual worker records are not displayed on the public dashboard.";
-      }
-
-      const shareCard = document.querySelector("#shares .large-empty");
-      if (shareCard) {
-        const heading = shareCard.querySelector("h2");
-        const paragraph = shareCard.querySelector("p");
-        if (heading) heading.textContent = `${stats.total_shares ?? 0} recorded shares`;
-        if (paragraph) paragraph.textContent =
-          `${stats.accepted_shares ?? 0} accepted · ${stats.rejected_shares ?? 0} rejected · ${stats.pending_validation ?? 0} pending validation.`;
-      }
-
-      const activity = document.querySelector(".activity .empty");
-      if (activity) {
-        const heading = activity.querySelector("b");
-        const paragraph = activity.querySelector("p");
-        if (heading) heading.textContent =
-          `${stats.accepted_shares ?? 0} accepted shares recorded`;
-        if (paragraph) paragraph.textContent =
-          `${stats.rejected_shares ?? 0} rejected and ${stats.pending_validation ?? 0} pending validation. The dashboard displays aggregate counts only.`;
-      }
-
-      const activityTag = document.querySelector(".activity .panel-head .tag");
-      if (activityTag) activityTag.textContent = "LIVE AGGREGATE";
-    } catch (error) {
-      if (topStatus) topStatus.textContent = "BACKEND NOT CONNECTED";
-      const firstMetric = document.querySelector(".metric");
-      if (firstMetric) {
-        const value = firstMetric.querySelector(".metric-value");
-        const foot = firstMetric.querySelector(".metric-foot");
-        if (value) value.textContent = "Unavailable";
-        if (foot) foot.textContent = "Waiting for API connection";
+        "The web container is responding. This does not confirm that Bitcoin Core, Stratum, the API, or accounting services are online. Protected operational data is not requested from public browser code.";
+      const apiVersion = health.service || "BITFORGE dashboard";
+      if (foot) foot.textContent = "Web service healthy · " + String(apiVersion);
+    } catch {
+      if (value) value.textContent = "Unavailable";
+      if (foot) foot.textContent = "Health endpoint not reachable on this origin";
+      if (topStatus) {
+        topStatus.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = "dot amber";
+        topStatus.append(dot, document.createTextNode(" BACKEND NOT CONNECTED"));
       }
     }
   }
 
-  refreshDashboard();
-  window.setInterval(refreshDashboard, 20000);
+  refreshHealth();
+  window.setInterval(refreshHealth, 30000);
 })();
