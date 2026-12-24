@@ -1,10 +1,12 @@
+import asyncio
+
 from fastapi import Depends, FastAPI, HTTPException
 
 from bitforge_pool.auth import require_api_token
 from bitforge_pool.bitcoin_rpc import BitcoinRPC, BitcoinRPCError
 from bitforge_pool.config import get_settings
 
-app = FastAPI(title="BITFORGE Pool API", version="0.1.0")
+app = FastAPI(title="BITFORGE Pool API", version="0.1.1")
 
 
 def rpc_client() -> BitcoinRPC:
@@ -29,14 +31,18 @@ async def node_status():
     settings = get_settings()
     try:
         rpc = rpc_client()
-        blockchain, network = await __import__("asyncio").gather(
+        blockchain, network = await asyncio.gather(
             rpc.call("getblockchaininfo"), rpc.call("getnetworkinfo")
         )
     except BitcoinRPCError as exc:
         raise HTTPException(status_code=503, detail="Bitcoin Core unavailable") from exc
+
+    actual_chain = blockchain.get("chain")
+    expected_chain = settings.bitcoin_network
     return {
-        "network_expected": settings.bitcoin_network,
-        "chain": blockchain.get("chain"),
+        "network_expected": expected_chain,
+        "network_matches": actual_chain == expected_chain,
+        "chain": actual_chain,
         "blocks": blockchain.get("blocks"),
         "headers": blockchain.get("headers"),
         "initial_block_download": blockchain.get("initialblockdownload"),
