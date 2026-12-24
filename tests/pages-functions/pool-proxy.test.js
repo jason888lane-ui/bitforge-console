@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { proxyPoolApi } from "../_shared/pool-proxy.js";
+import { proxyPoolApi } from "../../functions/_shared/pool-proxy.js";
 
 test("rejects non-GET requests", async () => {
   const request = new Request("https://console.example/api/pool/node/status", {
