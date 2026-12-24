@@ -9,9 +9,20 @@ This initial foundation provides:
 - Bitcoin Core JSON-RPC client supporting cookie or username/password authentication.
 - Read-only node health and network inspection.
 - Explicit safety gates: block submission and payouts are disabled by default.
+- PostgreSQL migration defining worker sessions, share records, block states, an idempotent satoshi ledger, and payout batch records.
 - Unit tests for configuration, JSON-RPC request/response validation, cookie authentication, API authentication, and read-only node routes.
 
 It is **not yet a production mining pool**. Stratum V1/V2, share validation, full block assembly/submission, durable share accounting, payout signing, reorg reconciliation, and operational hardening remain required before launch.
+
+## Database schema
+
+The first PostgreSQL migration is `migrations/001_pool_ledger.sql`. Apply it to a dedicated PostgreSQL database with a migration role:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_pool_ledger.sql
+```
+
+The schema stores monetary values as integer satoshis, deduplicates Stratum submissions, and gives ledger and payout operations idempotency keys. It is a persistence foundation only: the API does not yet write to these tables, calculate PPLNS/FPPS rewards, or sign/broadcast payouts.
 
 ## Local development
 
