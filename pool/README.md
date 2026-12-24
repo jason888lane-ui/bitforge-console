@@ -47,9 +47,9 @@ uvicorn bitforge_pool.main:app --host 127.0.0.1 --port 8000
 ```
 
 The adapter exposes:
-- GET /health — process health only.
-- GET /api/v1/node/status — authenticated Bitcoin Core status.
-- GET /api/v1/node/template — authenticated read-only template probe.
+- `GET /health` — process health only.
+- `GET /api/v1/node/status` and `/api/v1/node/template` — authenticated read-only Bitcoin Core inspection.
+- `GET /api/v1/pool/health`, `/summary`, `/shares`, `/workers`, `/accepted`, `/rejected`, and `/info` — authenticated read-only proxy routes to the private Blitzpool API.
 
 Never expose Bitcoin Core RPC or IPC publicly. Keep RPC credentials, API tokens, wallet files, private keys, and seed phrases out of source control and frontend code.
 
