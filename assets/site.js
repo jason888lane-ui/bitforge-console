@@ -90,8 +90,8 @@
       );
       setMetric(
         1,
-        `${summary.total_miners ?? 0} miners`,
-        `${formatHashrate(summary.total_hash_rate)} reported pool hashrate`
+        `${summary.totalMiners ?? 0} miners`,
+        `${formatHashrate(summary.totalHashRate)} reported pool hashrate`
       );
       setMetric(
         2,
@@ -119,13 +119,13 @@
 
       setEmptyCard(
         "#workers .large-empty",
-        `${summary.total_miners ?? 0} miners recorded`,
-        `Reported pool hashrate: ${formatHashrate(summary.total_hash_rate)}. Individual worker sessions are not displayed in this summary view.`
+        `${summary.totalMiners ?? 0} miners recorded`,
+        `Reported pool hashrate: ${formatHashrate(summary.totalHashRate)}. Individual worker sessions are not displayed in this summary view.`
       );
       setEmptyCard(
         "#shares .large-empty",
-        `${shares.accepted_1d ?? 0} accepted · ${shares.rejected_1d ?? 0} rejected (24h)`,
-        `14-day totals: ${shares.accepted_14d ?? 0} accepted · ${shares.rejected_14d ?? 0} rejected. Values are supplied by the mining engine.`
+        `${shares.accepted1d ?? 0} accepted · ${shares.rejected1d ?? 0} rejected (24h)`,
+        `14-day totals: ${shares.accepted14d ?? 0} accepted · ${shares.rejected14d ?? 0} rejected. Values are supplied by the mining engine.`
       );
 
       const activity = document.querySelector(".activity .empty");
@@ -133,11 +133,11 @@
         const heading = activity.querySelector("b");
         const paragraph = activity.querySelector("p");
         if (heading) {
-          heading.textContent = `${summary.blocks_found?.length ?? 0} found blocks recorded`;
+          heading.textContent = `${summary.blocksFound?.length ?? 0} found blocks recorded`;
         }
         if (paragraph) {
           paragraph.textContent =
-            `${shares.accepted_1d ?? 0} accepted and ${shares.rejected_1d ?? 0} rejected shares in the last 24 hours. Detailed events are not yet shown in this feed.`;
+            `${shares.accepted1d ?? 0} accepted and ${shares.rejected1d ?? 0} rejected shares in the last 24 hours. Detailed events are not yet shown in this feed.`;
         }
       }
 
