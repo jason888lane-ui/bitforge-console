@@ -29,21 +29,21 @@
       });
       if (!response.ok) throw new Error("Health endpoint returned HTTP " + response.status);
       const health = await response.json();
-      if (value) value.textContent = "Reachable";
-      if (foot) foot.textContent = "Health endpoint responded; operational APIs not queried";
+      if (value) value.textContent = "Frontend healthy";
+      if (foot) foot.textContent = "Static dashboard container is responding";
       if (topStatus) {
         topStatus.replaceChildren();
         const dot = document.createElement("span");
         dot.className = "dot";
-        topStatus.append(dot, document.createTextNode(" HEALTH ENDPOINT REACHABLE"));
+        topStatus.append(dot, document.createTextNode(" DASHBOARD ONLINE"));
       }
       const noticeTitle = document.querySelector(".notice b");
       const noticeText = document.querySelector(".notice p");
-      if (noticeTitle) noticeTitle.textContent = "Backend health endpoint reachable — production mining is not verified.";
+      if (noticeTitle) noticeTitle.textContent = "Dashboard service online — mining backend is not verified.";
       if (noticeText) noticeText.textContent =
-        "The health endpoint responded. This public dashboard intentionally does not request protected worker, share, ledger, or payout data. A secure authenticated operator session and verified mining services are still required.";
-      const apiVersion = health.version || health.system || "BITFORGE";
-      if (foot) foot.textContent = "Health response received · " + String(apiVersion);
+        "The web container is responding. This does not confirm that Bitcoin Core, Stratum, the API, or accounting services are online. Protected operational data is not requested from public browser code.";
+      const apiVersion = health.service || "BITFORGE dashboard";
+      if (foot) foot.textContent = "Web service healthy · " + String(apiVersion);
     } catch {
       if (value) value.textContent = "Unavailable";
       if (foot) foot.textContent = "Health endpoint not reachable on this origin";
