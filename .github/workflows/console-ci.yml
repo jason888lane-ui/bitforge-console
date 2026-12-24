@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "functions/**"
+      - "tests/pages-functions/**"
       - "assets/site.js"
       - "index.html"
       - "wrangler.jsonc"
@@ -29,4 +30,4 @@ jobs:
         with:
           node-version: "22"
       - name: Test secure Pages API proxy
-        run: node --experimental-default-type=module --test functions/tests/*.test.js
+        run: node --experimental-default-type=module --test tests/pages-functions/*.test.js
