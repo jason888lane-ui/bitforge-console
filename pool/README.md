@@ -26,7 +26,7 @@ Follow the [BITFORGE regtest and GCP deployment runbook](deploy/README.md). A st
 ## Clone
 
 ```bash
-git clone --recurse-submodules https://github.com/jason888lane-ui/bitforge-console.git
+git clone --branch codex/bitforge-new-pool-core --recurse-submodules https://github.com/jason888lane-ui/bitforge-console.git
 cd bitforge-console/pool/engine/blitzpool
 git checkout 77782d286c9a9a883001146a89a1b05652ceb402
 ```
