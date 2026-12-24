@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     bitforge_env: str = "development"
     bitforge_api_token: SecretStr
     bitcoin_rpc_url: str = "http://127.0.0.1:8332/"
+    pool_engine_api_url: str = "http://127.0.0.1:3334"
+    pool_engine_api_timeout_seconds: float = 5.0
     bitcoin_rpc_user: str | None = None
     bitcoin_rpc_password: SecretStr | None = None
     bitcoin_cookie_file: Path | None = None
