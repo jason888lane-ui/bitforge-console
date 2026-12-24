@@ -17,15 +17,17 @@ class BitcoinRPC:
         password: str | None = None,
         cookie_file: Path | None = None,
         timeout: float = 10.0,
+        transport: httpx.AsyncBaseTransport | None = None,
     ):
         self.url = url
         self.username = username
         self.password = password
         self.cookie_file = cookie_file
         self.timeout = timeout
+        self.transport = transport
         self._ids = itertools.count(1)
 
-    def _auth(self):
+    def _auth(self) -> tuple[str, str]:
         if self.cookie_file:
             try:
                 raw = self.cookie_file.read_text(encoding="utf-8").strip()
@@ -38,14 +40,17 @@ class BitcoinRPC:
         raise BitcoinRPCError("Bitcoin Core RPC authentication is not configured")
 
     async def call(self, method: str, params: list[Any] | None = None) -> Any:
+        request_id = next(self._ids)
         request = {
             "jsonrpc": "2.0",
-            "id": next(self._ids),
+            "id": request_id,
             "method": method,
-            "params": params or [],
+            "params": params if params is not None else [],
         }
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with httpx.AsyncClient(
+                timeout=self.timeout, transport=self.transport
+            ) as client:
                 response = await client.post(
                     self.url,
                     json=request,
@@ -56,6 +61,12 @@ class BitcoinRPC:
                 payload = response.json()
         except (httpx.HTTPError, ValueError) as exc:
             raise BitcoinRPCError(f"Bitcoin Core RPC call failed: {method}") from exc
+        if not isinstance(payload, dict):
+            raise BitcoinRPCError("Bitcoin Core RPC returned an invalid response")
+        if payload.get("id") != request_id:
+            raise BitcoinRPCError("Bitcoin Core RPC response ID did not match request")
         if payload.get("error") is not None:
             raise BitcoinRPCError(f"Bitcoin Core RPC returned an error for {method}")
-        return payload.get("result")
+        if "result" not in payload:
+            raise BitcoinRPCError("Bitcoin Core RPC response did not contain a result")
+        return payload["result"]
