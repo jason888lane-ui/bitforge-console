@@ -116,8 +116,8 @@ async def test_pool_engine_get_forwards_fixed_path_and_parses_json(monkeypatch):
 async def test_pool_engine_get_fails_closed_on_upstream_error(monkeypatch):
     settings = configured_settings()
     monkeypatch.setattr(main, "get_settings", lambda: settings)
-    transport = __import__("httpx").MockTransport(
-        lambda request: __import__("httpx").Response(502, json={"error": "unavailable"})
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(502, json={"error": "unavailable"})
     )
 
     with pytest.raises(HTTPException) as error:
