@@ -11,6 +11,10 @@ on:
       - "pool/**"
       - ".github/workflows/pool-core-ci.yml"
 
+concurrency:
+  group: bitforge-pool-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
