@@ -1,30 +1,35 @@
-# BITFORGE Pool Core
+# BITFORGE Bitcoin Mining Pool
 
-A clean rebuild of the BITFORGE mining-pool backend. This service is intentionally separated from the static console.
+BITFORGE is being assembled as a deployable Bitcoin pool stack, not as a hand-written Stratum implementation. The production mining data plane is pinned to the Blitzpool Rust engine; the small Python service in this directory is an operator-facing read-only health/RPC adapter.
 
-## Current implementation stage
+## Engine selection
 
-This initial foundation provides:
-- FastAPI service with authenticated operational endpoints.
-- Bitcoin Core JSON-RPC client supporting cookie or username/password authentication.
-- Read-only node health and network inspection.
-- Explicit safety gates: block submission and payouts are disabled by default.
-- PostgreSQL migration defining worker sessions, share records, block states, an idempotent satoshi ledger, and payout batch records.
-- Unit tests for configuration, JSON-RPC request/response validation, cookie authentication, API authentication, and read-only node routes.
+The engine is pinned as a Git submodule at engine/blitzpool, release 2.4.6, commit 77782d286c9a9a883001146a89a1b05652ceb402. It provides Bitcoin Stratum V1 and V2, vardiff, worker/session handling, Bitcoin Core v31/v32 template integration over IPC/TDP, PPLNS coinbase payouts, a PostgreSQL/Redis-backed split-role architecture, and confirmation-gated orphan-safe settlement. Its release notes include schema migrations and upgrade requirements.
 
-It is **not yet a production mining pool**. Stratum V1/V2, share validation, full block assembly/submission, durable share accounting, payout signing, reorg reconciliation, and operational hardening remain required before launch.
+**Payout-model limitation:** this engine provides Solo and PPLNS-style non-custodial coinbase payouts, not FPPS. FPPS is not enabled or represented as implemented in BITFORGE. Adding FPPS would require a separately specified, funded payout-risk model, audited expected-value calculations, fee treatment, reserve controls, and reconciliation. Do not promise FPPS until that work is complete.
 
-## Database schema
+**License:** the engine is AGPL-3.0-or-later. If BITFORGE modifies or operates a network service based on it, comply with the AGPL source-availability requirements and retain notices. Review the license before commercial deployment.
 
-The first PostgreSQL migration is `migrations/001_pool_ledger.sql`. Apply it to a dedicated PostgreSQL database with a migration role:
+## Repository layout
+
+- engine/blitzpool/ — pinned upstream Bitcoin mining engine (submodule).
+- src/bitforge_pool/ — BITFORGE operator API adapter; read-only node inspection only.
+- tests/ — adapter and RPC tests.
+- .env.example — local adapter settings.
+
+The adapter does not duplicate the engine's accounting database. The engine owns its PostgreSQL migrations and Redis streams. Do not apply an independent BITFORGE ledger schema to the engine database.
+
+## Clone
 
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_pool_ledger.sql
+git clone --recurse-submodules https://github.com/jason888lane-ui/bitforge-console.git
+cd bitforge-console/pool/engine/blitzpool
+git checkout 77782d286c9a9a883001146a89a1b05652ceb402
 ```
 
-The schema stores monetary values as integer satoshis, deduplicates Stratum submissions, and gives ledger and payout operations idempotency keys. It is a persistence foundation only: the API does not yet write to these tables, calculate PPLNS/FPPS rewards, or sign/broadcast payouts.
+Read the pinned engine's README.md, DEPLOYMENT.md, and release upgrade notes before deploying. The recommended production topology uses Bitcoin Core v31/v32 with IPC enabled, PostgreSQL, Redis, and separate front/API/payout/stats/notify roles as appropriate.
 
-## Local development
+## Adapter development
 
 Python 3.12+ is recommended.
 
@@ -37,17 +42,13 @@ cp .env.example .env
 uvicorn bitforge_pool.main:app --host 127.0.0.1 --port 8000
 ```
 
-Operational endpoints require `BITFORGE_API_TOKEN`:
-- `GET /health` — process health only.
-- `GET /api/v1/node/status` — authenticated Bitcoin Core status.
-- `GET /api/v1/node/template` — authenticated read-only getblocktemplate probe.
+The adapter exposes:
+- GET /health — process health only.
+- GET /api/v1/node/status — authenticated Bitcoin Core status.
+- GET /api/v1/node/template — authenticated read-only template probe.
 
-Never expose Bitcoin Core RPC to the public internet. Keep credentials in a secret manager or protected environment file. Do not put RPC credentials, API tokens, wallet keys, or seed phrases in frontend code.
+Never expose Bitcoin Core RPC or IPC publicly. Keep RPC credentials, API tokens, wallet files, private keys, and seed phrases out of source control and frontend code.
 
-## Deployment target
+## Release gate
 
-Use a dedicated GCP Compute Engine VM with persistent disk for Bitcoin Core and the Stratum TCP listener. Use managed PostgreSQL for pool state. The console may be deployed separately. Do not deploy the mining node or Stratum listener as a serverless HTTP-only service.
-
-## Mainnet gate
-
-Keep block submission and payouts disabled until complete block construction, consensus validation, independent accounting tests, reorg handling, signer threat model, backups, security review, and signet/regtest interoperability are proven.
+The presence of the upstream engine does not make BITFORGE production-ready by itself. Before mainnet service: build and run the pinned engine, validate its regtest/signet flows, verify miner connection and accepted/rejected shares, confirm block propagation and maturity/reorg handling, test PostgreSQL/Redis restore, review payout coinbase outputs and fee configuration, run load/security tests, and complete a capped pilot. No FPPS or custodial payout claim is permitted until separately implemented and audited.
