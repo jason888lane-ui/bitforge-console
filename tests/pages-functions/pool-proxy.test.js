@@ -67,3 +67,60 @@ test("forwards only the configured path with bearer authentication", async () =>
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("health route maps to the authenticated engine-health adapter endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  let capturedUrl;
+
+  globalThis.fetch = async url => {
+    capturedUrl = String(url);
+    return new Response(JSON.stringify({ status: "healthy" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  try {
+    const { onRequest } = await import("../../functions/api/pool/health.js");
+    const request = new Request("https://console.example/api/pool/health");
+    const env = {
+      POOL_API_ORIGIN: "https://operator-api.example",
+      POOL_API_TOKEN: "test-token",
+    };
+    const response = await onRequest({ request, env });
+
+    assert.equal(response.status, 200);
+    assert.equal(capturedUrl, "https://operator-api.example/api/v1/pool/health");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("summary route maps to the allowlisted engine summary endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  let capturedUrl;
+
+  globalThis.fetch = async url => {
+    capturedUrl = String(url);
+    return new Response(JSON.stringify({ total_miners: 0 }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  try {
+    const { onRequest } = await import("../../functions/api/pool/summary.js");
+    const request = new Request("https://console.example/api/pool/summary");
+    const env = {
+      POOL_API_ORIGIN: "https://operator-api.example",
+      POOL_API_TOKEN: "test-token",
+    };
+    const response = await onRequest({ request, env });
+
+    assert.equal(response.status, 200);
+    assert.equal(capturedUrl, "https://operator-api.example/api/v1/pool/summary");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
