@@ -26,6 +26,17 @@ def test_settings_default_to_safe_disabled_features():
     assert settings.bitcoin_network == "main"
 
 
+@pytest.mark.parametrize(
+    "feature",
+    ["bitforge_enable_block_submission", "bitforge_enable_payouts"],
+)
+def test_unimplemented_money_moving_features_cannot_be_enabled(feature):
+    values = base()
+    values[feature] = True
+    with pytest.raises(ValidationError):
+        Settings(**values)
+
+
 def test_short_api_token_is_rejected():
     values = base()
     values["bitforge_api_token"] = SecretStr("short")
