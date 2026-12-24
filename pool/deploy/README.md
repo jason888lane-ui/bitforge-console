@@ -1,0 +1,86 @@
+# BITFORGE deployment runbook
+
+This runbook uses the pinned Blitzpool 2.4.6 engine. Start with a private regtest environment; do not point customer miners at mainnet until all gates in the pool README pass.
+
+## Requirements
+
+- Linux x86_64 or ARM64 server with a supported Docker Engine and Docker Compose 2.20+.
+- Bitcoin Core 32 from the bundled compose profile, or an independently operated Bitcoin Core 31/32 node running the multi-process bitcoin-node binary with an IPC socket. Ordinary bitcoind without IPC is not compatible with this engine.
+- Persistent disk for Bitcoin Core, PostgreSQL, and Valkey/Redis data.
+- A stable public IP and a firewall you control for Stratum TCP ingress.
+- A valid Bitcoin payout address for each miner. Never put wallet seed phrases or private keys into the pool config.
+
+For a real public pool, use a dedicated GCP Compute Engine Linux VM with persistent SSD storage. Android/Andronix is suitable for editing and limited local tests, not a reliable public Stratum endpoint.
+
+## 1. Clone with the engine
+
+From the repository root:
+
+```bash
+git clone --recurse-submodules https://github.com/jason888lane-ui/bitforge-console.git
+cd bitforge-console/pool/engine/blitzpool
+git checkout 77782d286c9a9a883001146a89a1b05652ceb402
+cd simple-setup
+```
+
+The submodule is pinned to release 2.4.6. Do not update it to a floating main branch.
+
+## 2. Configure a private regtest pool
+
+```bash
+cp ../blitzpool.example.toml blitzpool.toml
+cp .env.example .env
+```
+
+Edit simple-setup/bitcoin.conf and replace CHANGE-ME with a long random RPC password. Put the exact same password in blitzpool.toml under [bitcoin_rpc]. Keep these values private.
+
+Set these values in blitzpool.toml for regtest:
+- network = "regtest"
+- [bitcoin_rpc] port = 18443
+- [tdp] bitcoin_core_version = 32 (or leave the documented default if it is 32)
+
+Set BITCOIN_CHAIN=regtest in .env.
+
+Generate the Stratum V2 authority key:
+
+```bash
+docker compose run --rm --no-deps front --sv2-keygen
+```
+
+Copy the printed private key into [sv2] authority_privkey_hex in blitzpool.toml. Keep it secret and back it up securely. Do not commit blitzpool.toml or .env.
+
+## 3. Start regtest services
+
+```bash
+docker compose --profile bitcoin up -d --build
+docker compose ps
+docker compose logs --tail=100 front back bitcoin
+```
+
+The pool uses two processes: front (miner connections and API) and back (payout, stats, notifications). PostgreSQL and Valkey are internal services and should not be exposed publicly.
+
+The simple setup publishes Stratum TCP ports 3333 and 3339 and HTTP API port 3334. Do not expose port 3334 publicly without a TLS reverse proxy and an access-control policy. Do not expose Bitcoin Core RPC or the IPC socket.
+
+## 4. Mainnet deployment
+
+Only after regtest validation:
+- Use a dedicated GCP Compute Engine Linux VM, not Android/Andronix.
+- Configure network = "mainnet", BITCOIN_CHAIN=main, and Bitcoin RPC port 8332.
+- Set unique strong database, RPC, and SV2 key material. Store secrets outside Git.
+- Attach persistent disks and verify restart/restore procedures for Bitcoin Core, PostgreSQL, and Valkey.
+- Allow inbound TCP 3333/3339 only for Stratum miners. Keep 3334 private or behind authenticated HTTPS. Keep 8332 and IPC private.
+- Wait for Bitcoin Core initial synchronization and verify the engine reports the expected network before advertising the pool.
+- Begin with a capped private pilot and independently verify submitted blocks, coinbase outputs, confirmations, and reorg handling.
+
+## 5. Payout model and operating capital
+
+The pinned engine supports Solo and PPLNS-style non-custodial coinbase payouts. It does not implement FPPS. Do not advertise FPPS, PPS, or guaranteed daily earnings. FPPS would require a separate audited payout engine and working-capital reserve; it is not enabled by this build.
+
+## 6. ASIC connection
+
+Once the pool is reachable, configure each miner you own or are authorized to administer with:
+- URL: stratum+tcp://YOUR_POOL_PUBLIC_IP:3333
+- Worker/user: YOUR_BTC_ADDRESS.worker01
+- Password: x
+
+Use the miner's own management interface to configure the endpoint. The pool cannot discover or configure arbitrary miners across the internet.
