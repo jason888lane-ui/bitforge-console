@@ -9,7 +9,7 @@ This initial foundation provides:
 - Bitcoin Core JSON-RPC client supporting cookie or username/password authentication.
 - Read-only node health and network inspection.
 - Explicit safety gates: block submission and payouts are disabled by default.
-- Unit tests for configuration and RPC behavior.
+- Unit tests for configuration, JSON-RPC request/response validation, cookie authentication, API authentication, and read-only node routes.
 
 It is **not yet a production mining pool**. Stratum V1/V2, share validation, full block assembly/submission, durable share accounting, payout signing, reorg reconciliation, and operational hardening remain required before launch.
 
