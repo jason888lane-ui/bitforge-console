@@ -1,0 +1,44 @@
+# BITFORGE regtest configuration for the pinned Blitzpool 2.4.6 engine.
+# Copy to pool/engine/blitzpool/simple-setup/blitzpool.toml.
+# Replace every CHANGE-ME value. Do not commit the copied file.
+
+network = "regtest"
+pool_identifier = "bitforge"
+
+[bitcoin_rpc]
+url = "http://bitcoin"
+port = 18443
+user = "blitzpool"
+password = "CHANGE-ME-USE-A-LONG-RANDOM-RPC-PASSWORD"
+
+[tdp]
+socket_path = "/ipc/node.sock"
+bitcoin_core_version = 32
+
+[database]
+host = "postgres"
+user = "postgres"
+password = "CHANGE-ME-USE-A-UNIQUE-DATABASE-PASSWORD"
+database = "blitzpool"
+
+[redis]
+host = "redis"
+
+[api]
+port = 3334
+
+[stratum]
+solo_port = 3333
+solo_start_difficulty = 1
+solo_high_diff_port = 3339
+high_diff_start_difficulty = 1000000
+target_shares_per_minute = 15
+high_diff_target_shares_per_minute = 10
+difficulty_check_interval_ms = 240000
+
+[sv2]
+authority_privkey_hex = "CHANGE-ME-GENERATE-WITH-DOCKER-COMPOSE"
+
+# No fee is configured in this regtest example.
+# Add a valid regtest fee address and fee_percent only after validating
+# the configured payout mode and fee accounting.
