@@ -32,8 +32,10 @@ class Settings(BaseSettings):
             raise ValueError("Configure exactly one Bitcoin RPC auth method: user/password or cookie")
         if len(self.bitforge_api_token.get_secret_value()) < 32:
             raise ValueError("BITFORGE_API_TOKEN must contain at least 32 characters")
-        if self.bitforge_enable_payouts and self.bitcoin_network == "main":
-            raise ValueError("Mainnet payouts are blocked until the payout signer is implemented")
+        if self.bitforge_enable_block_submission:
+            raise ValueError("Block submission is not implemented; keep BITFORGE_ENABLE_BLOCK_SUBMISSION=false")
+        if self.bitforge_enable_payouts:
+            raise ValueError("Payout execution is not implemented; keep BITFORGE_ENABLE_PAYOUTS=false")
         return self
 
 
