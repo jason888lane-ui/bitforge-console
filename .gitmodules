@@ -1,0 +1,3 @@
+[submodule "pool/engine/blitzpool"]
+	path = pool/engine/blitzpool
+	url = https://github.com/warioishere/blitzpool-server-rust.git

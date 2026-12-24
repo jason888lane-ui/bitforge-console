@@ -9,9 +9,11 @@
     pages.forEach(page => page.classList.toggle("active", page === selected));
     tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.view === name));
     const activeTab = tabs.find(tab => tab.dataset.view === name);
-    crumb.textContent = activeTab
-      ? activeTab.querySelector("span").textContent
-      : "Overview";
+    if (crumb) {
+      crumb.textContent = activeTab
+        ? activeTab.querySelector("span")?.textContent ?? "Overview"
+        : "Overview";
+    }
   }
 
   tabs.forEach(tab => {
@@ -19,95 +21,139 @@
   });
   showView("overview");
 
-  const setText = (selector, value) => {
-    const node = document.querySelector(selector);
-    if (node) node.textContent = String(value);
+  const setMetric = (index, value, foot) => {
+    const metric = document.querySelectorAll(".metric")[index];
+    if (!metric) return;
+    const valueNode = metric.querySelector(".metric-value");
+    const footNode = metric.querySelector(".metric-foot");
+    if (valueNode) valueNode.textContent = value;
+    if (footNode) footNode.textContent = foot;
+  };
+
+  const setEmptyCard = (selector, headingText, paragraphText) => {
+    const card = document.querySelector(selector);
+    if (!card) return;
+    const heading = card.querySelector("h2, b");
+    const paragraph = card.querySelector("p");
+    if (heading) heading.textContent = headingText;
+    if (paragraph) paragraph.textContent = paragraphText;
+  };
+
+  const formatHashrate = value => {
+    const units = ["H/s", "kH/s", "MH/s", "GH/s", "TH/s", "PH/s", "EH/s"];
+    let rate = Number(value) || 0;
+    let unit = 0;
+    while (rate >= 1000 && unit < units.length - 1) {
+      rate /= 1000;
+      unit += 1;
+    }
+    return `${rate.toFixed(2)} ${units[unit]}`;
   };
 
   async function refreshDashboard() {
     const topStatus = document.querySelector(".top-status");
     try {
-      const [healthResponse, statsResponse] = await Promise.all([
-        fetch("/health", { cache: "no-store" }),
-        fetch("/stats", { cache: "no-store" })
+      const responses = await Promise.all([
+        fetch("/api/pool/health", { cache: "no-store" }),
+        fetch("/api/pool/summary", { cache: "no-store" }),
+        fetch("/api/pool/shares", { cache: "no-store" }),
+        fetch("/api/pool/node/status", { cache: "no-store" })
       ]);
-      if (!healthResponse.ok || !statsResponse.ok) {
-        throw new Error("Backend health check failed");
-      }
-      const health = await healthResponse.json();
-      const stats = await statsResponse.json();
 
-      if (health.status !== "healthy" || health.database !== "connected") {
-        throw new Error("Backend is not ready");
+      if (responses.some(response => !response.ok)) {
+        throw new Error("Pool API is not available");
       }
 
+      const [health, summary, shares, node] = await Promise.all(
+        responses.map(response => response.json())
+      );
+
+      const engineHealthy = health.status === "healthy";
       if (topStatus) {
-        topStatus.textContent = "BACKEND CONNECTED";
-        topStatus.insertAdjacentHTML("afterbegin", '<span class="dot"></span>');
+        topStatus.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = engineHealthy ? "dot" : "dot amber";
+        topStatus.append(
+          dot,
+          document.createTextNode(
+            engineHealthy ? " POOL ENGINE HEALTHY" : " POOL ENGINE DEGRADED"
+          )
+        );
       }
 
-      const metrics = [...document.querySelectorAll(".metric")];
-      if (metrics[0]) {
-        setText(".metric:nth-child(1) .metric-value", "Online");
-        const foot = metrics[0].querySelector(".metric-foot");
-        if (foot) foot.textContent = "API and database connected";
-      }
-      if (metrics[1]) {
-        setText(".metric:nth-child(2) .metric-value", "Private");
-        const foot = metrics[1].querySelector(".metric-foot");
-        if (foot) foot.textContent = "Stratum port is not publicly exposed";
-      }
-      if (metrics[3]) {
-        setText(".metric:nth-child(4) .metric-value", "SQLite");
-        const foot = metrics[3].querySelector(".metric-foot");
-        if (foot) foot.textContent = `${stats.workers ?? 0} workers · ${stats.total_shares ?? 0} shares recorded`;
-      }
+      const databaseStatus = health.checks?.database ?? "unknown";
+      const tdpStatus = health.checks?.tdp ?? "unknown";
+      setMetric(
+        0,
+        engineHealthy ? "Healthy" : "Degraded",
+        `Database ${databaseStatus} · TDP ${tdpStatus}`
+      );
+      setMetric(
+        1,
+        `${summary.totalMiners ?? 0} miners`,
+        `${formatHashrate(summary.totalHashRate)} reported pool hashrate`
+      );
+      setMetric(
+        2,
+        node.chain ?? "Unknown",
+        `${node.blocks ?? "—"} blocks · ${node.network_matches ? "expected network" : "NETWORK MISMATCH"}`
+      );
+      setMetric(
+        3,
+        databaseStatus,
+        "PostgreSQL health reported by the pool engine"
+      );
 
       const noticeTitle = document.querySelector(".notice b");
       const noticeText = document.querySelector(".notice p");
-      if (noticeTitle) noticeTitle.textContent = "Live backend connected — read-only dashboard.";
-      if (noticeText) noticeText.textContent =
-        "Health and aggregate pool statistics are live. Miner registration, share submission, and other write routes are not exposed publicly.";
-
-      const workerCard = document.querySelector("#workers .large-empty");
-      if (workerCard) {
-        const heading = workerCard.querySelector("h2");
-        const paragraph = workerCard.querySelector("p");
-        if (heading) heading.textContent = `${stats.workers ?? 0} registered workers`;
-        if (paragraph) paragraph.textContent =
-          "Aggregate worker count is live. Individual worker records are not displayed on the public dashboard.";
+      if (noticeTitle) {
+        noticeTitle.textContent =
+          engineHealthy && node.network_matches
+            ? "Pool engine and Bitcoin node are reporting healthy status."
+            : "Pool health or Bitcoin network needs attention.";
+      }
+      if (noticeText) {
+        noticeText.textContent =
+          `Engine version ${health.version ?? "unknown"} · uptime ${health.uptimeReadable ?? "unknown"} · Bitcoin Core ${node.version ?? "unknown"}. This dashboard reports engine/database/node status; it does not guarantee earnings or payout completion.`;
       }
 
-      const shareCard = document.querySelector("#shares .large-empty");
-      if (shareCard) {
-        const heading = shareCard.querySelector("h2");
-        const paragraph = shareCard.querySelector("p");
-        if (heading) heading.textContent = `${stats.total_shares ?? 0} recorded shares`;
-        if (paragraph) paragraph.textContent =
-          `${stats.accepted_shares ?? 0} accepted · ${stats.rejected_shares ?? 0} rejected · ${stats.pending_validation ?? 0} pending validation.`;
-      }
+      setEmptyCard(
+        "#workers .large-empty",
+        `${summary.totalMiners ?? 0} miners recorded`,
+        `Reported pool hashrate: ${formatHashrate(summary.totalHashRate)}. Individual worker sessions are not displayed in this summary view.`
+      );
+      setEmptyCard(
+        "#shares .large-empty",
+        `${shares.accepted1d ?? 0} accepted · ${shares.rejected1d ?? 0} rejected (24h)`,
+        `14-day totals: ${shares.accepted14d ?? 0} accepted · ${shares.rejected14d ?? 0} rejected. Values are supplied by the mining engine.`
+      );
 
       const activity = document.querySelector(".activity .empty");
       if (activity) {
         const heading = activity.querySelector("b");
         const paragraph = activity.querySelector("p");
-        if (heading) heading.textContent =
-          `${stats.accepted_shares ?? 0} accepted shares recorded`;
-        if (paragraph) paragraph.textContent =
-          `${stats.rejected_shares ?? 0} rejected and ${stats.pending_validation ?? 0} pending validation. The dashboard displays aggregate counts only.`;
+        if (heading) {
+          heading.textContent = `${summary.blocksFound?.length ?? 0} found blocks recorded`;
+        }
+        if (paragraph) {
+          paragraph.textContent =
+            `${shares.accepted1d ?? 0} accepted and ${shares.rejected1d ?? 0} rejected shares in the last 24 hours. Detailed events are not yet shown in this feed.`;
+        }
       }
 
       const activityTag = document.querySelector(".activity .panel-head .tag");
-      if (activityTag) activityTag.textContent = "LIVE AGGREGATE";
-    } catch (error) {
-      if (topStatus) topStatus.textContent = "BACKEND NOT CONNECTED";
-      const firstMetric = document.querySelector(".metric");
-      if (firstMetric) {
-        const value = firstMetric.querySelector(".metric-value");
-        const foot = firstMetric.querySelector(".metric-foot");
-        if (value) value.textContent = "Unavailable";
-        if (foot) foot.textContent = "Waiting for API connection";
+      if (activityTag) activityTag.textContent = "ENGINE METRICS";
+    } catch {
+      if (topStatus) {
+        topStatus.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = "dot amber";
+        topStatus.append(dot, document.createTextNode(" POOL API NOT CONNECTED"));
       }
+      setMetric(0, "Unavailable", "Waiting for secure API connection");
+      setMetric(1, "Not reported", "Pool metrics unavailable");
+      setMetric(2, "Unknown", "Bitcoin node status unavailable");
+      setMetric(3, "Not reported", "Database status unavailable");
     }
   }
 

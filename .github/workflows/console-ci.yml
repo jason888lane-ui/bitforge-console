@@ -1,0 +1,40 @@
+name: BITFORGE Console CI
+
+on:
+  pull_request:
+    paths:
+      - "functions/**"
+      - "tests/pages-functions/**"
+      - "assets/site.js"
+      - "index.html"
+      - "wrangler.jsonc"
+      - ".github/workflows/console-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "functions/**"
+      - "tests/pages-functions/**"
+      - "assets/site.js"
+      - "index.html"
+      - "wrangler.jsonc"
+      - ".github/workflows/console-ci.yml"
+
+concurrency:
+  group: bitforge-console-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pages-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check dashboard JavaScript syntax
+        run: node --check assets/site.js
+      - name: Test secure Pages API proxy
+        run: node --experimental-default-type=module --test tests/pages-functions/*.test.js

@@ -1,0 +1,60 @@
+name: BITFORGE Pool Core CI
+
+on:
+  pull_request:
+    paths:
+      - "pool/**"
+      - ".github/workflows/pool-core-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "pool/**"
+      - ".github/workflows/pool-core-ci.yml"
+
+concurrency:
+  group: bitforge-pool-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pool
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pool/pyproject.toml
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
+      - run: docker build -t bitforge-pool-core:test .
+      - name: Check deployment shell scripts
+        run: bash -n deploy/regtest-smoke.sh deploy/gcp/startup.sh
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Validate GCP infrastructure configuration
+        working-directory: .
+        run: |
+          terraform fmt -check -recursive pool/deploy/gcp
+          terraform -chdir=pool/deploy/gcp init -backend=false
+          terraform -chdir=pool/deploy/gcp validate
+      - name: Install mining engine build dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config capnproto libcapnp-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run mining engine unit tests
+        working-directory: pool/engine/blitzpool
+        env:
+          SQLX_OFFLINE: "true"
+        run: cargo test --workspace --lib
+      - run: docker build -t bitforge-mining-engine:test -f engine/blitzpool/Dockerfile engine/blitzpool

@@ -25,4 +25,17 @@ The workflow copies only the actual site files into `dist/` and deploys that dir
 
 ## Production status
 
-The backend currently reports `block_submission: NOT_IMPLEMENTED` and validates submitted 80-byte headers only. Complete coinbase construction, full-block submission, production Stratum compatibility, payout accounting, authentication, and end-to-end testing are prerequisites before accepting real ASIC hashpower or representing payouts as available.
+The legacy backend is not the active mining engine. The new pinned Blitzpool engine in `pool/engine/blitzpool` is the intended mining data plane. It has not yet been deployed or validated end-to-end; do not accept production ASIC hashpower until the regtest, security, restore, and pilot release gates in `pool/README.md` pass.
+
+## BITFORGE Bitcoin pool backend
+
+The clean pool backend and pinned mining engine are in [pool/](pool/README.md). The mining engine is pinned as a submodule; clone the implementation branch with `--branch codex/bitforge-new-pool-core --recurse-submodules`. See [the regtest/GCP deployment runbook](pool/deploy/README.md). The public console remains a static Cloudflare Pages site with Pages Functions; the pool engine and Bitcoin node belong on a persistent Linux host such as GCP Compute Engine.
+
+### Secure dashboard API proxy
+
+The Pages Functions proxy exposes only explicitly allowlisted GET routes to the private FastAPI operator adapter. In the Cloudflare Dashboard, open Workers & Pages → bitforge-console → Settings → Variables and Secrets, then add these values for the Production environment:
+
+- POOL_API_ORIGIN — HTTPS origin reachable by Pages Functions (for example, a protected Cloudflare Tunnel to the GCP host).
+- POOL_API_TOKEN — secret value matching BITFORGE_API_TOKEN on the adapter.
+
+The deployment workflow copies the functions directory into the Pages artifact. Never put the token in assets/site.js or any browser bundle. Do not expose Bitcoin Core RPC or IPC publicly. The dashboard displays engine health, aggregate miner count/hashrate, share totals, and Bitcoin node status. Individual worker details, payout ledger views, and payout execution are not integrated.
