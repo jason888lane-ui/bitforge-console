@@ -114,7 +114,7 @@
       }
       if (noticeText) {
         noticeText.textContent =
-          `Engine version ${health.version ?? "unknown"} · uptime ${health.uptime_readable ?? "unknown"} · Bitcoin Core ${node.version ?? "unknown"}. This dashboard reports engine/database/node status; it does not guarantee earnings or payout completion.`;
+          `Engine version ${health.version ?? "unknown"} · uptime ${health.uptimeReadable ?? "unknown"} · Bitcoin Core ${node.version ?? "unknown"}. This dashboard reports engine/database/node status; it does not guarantee earnings or payout completion.`;
       }
 
       setEmptyCard(
