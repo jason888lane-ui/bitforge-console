@@ -41,15 +41,28 @@ Set these values in blitzpool.toml for regtest:
 
 Set BITCOIN_CHAIN=regtest and PG_PASSWORD to the same database password used in blitzpool.toml in .env.
 
-Generate the Stratum V2 authority key:
+Build the pinned pool image, then generate the Stratum V2 authority key:
 
 ```bash
+docker compose build
 docker compose run --rm --no-deps front --sv2-keygen
 ```
 
 Copy the printed private key into [sv2] authority_privkey_hex in blitzpool.toml. Keep it secret and back it up securely. Do not commit blitzpool.toml or .env.
 
-## 3. Start regtest services
+## 3. Enable PPLNS for pooled mining (optional)
+
+The starter file runs Solo by default. To run a shared PPLNS pool, create a regtest fee address first. Start only the bundled Bitcoin node:
+
+```bash
+docker compose --profile bitcoin up -d bitcoin
+docker compose exec bitcoin bitcoin-cli -datadir=/app/data -conf=/app/bitcoin.conf -regtest createwallet bitforge-fees
+docker compose exec bitcoin bitcoin-cli -datadir=/app/data -conf=/app/bitcoin.conf -regtest getnewaddress pool-fees bech32
+```
+
+Copy the returned regtest address into the [pplns] section of blitzpool.toml and uncomment that section in deploy/bitforge.regtest.toml.example before copying it. The example uses a 1.5% pool fee; change it only after deciding and documenting the pool's fee policy. In simple-setup/docker-compose.yml, publish ports 3340 and 3349 on the front service for PPLNS miners. The default Solo ports remain 3333 and 3339.
+
+## 4. Start regtest services
 
 ```bash
 docker compose --profile bitcoin up -d --build
@@ -61,7 +74,7 @@ The pool uses two processes: front (miner connections and API) and back (payout,
 
 The simple setup publishes Stratum TCP ports 3333 and 3339 and HTTP API port 3334. Do not expose port 3334 publicly without a TLS reverse proxy and an access-control policy. Do not expose Bitcoin Core RPC or the IPC socket.
 
-## 4. Mainnet deployment
+## 5. Mainnet deployment
 
 Only after regtest validation:
 - Use a dedicated GCP Compute Engine Linux VM, not Android/Andronix.
@@ -72,11 +85,11 @@ Only after regtest validation:
 - Wait for Bitcoin Core initial synchronization and verify the engine reports the expected network before advertising the pool.
 - Begin with a capped private pilot and independently verify submitted blocks, coinbase outputs, confirmations, and reorg handling.
 
-## 5. Payout model and operating capital
+## 6. Payout model and operating capital
 
 The pinned engine supports Solo and PPLNS-style non-custodial coinbase payouts. It does not implement FPPS. Do not advertise FPPS, PPS, or guaranteed daily earnings. FPPS would require a separate audited payout engine and working-capital reserve; it is not enabled by this build.
 
-## 6. ASIC connection
+## 7. ASIC connection
 
 Once the pool is reachable, configure each miner you own or are authorized to administer with:
 - URL: stratum+tcp://YOUR_POOL_PUBLIC_IP:3333
