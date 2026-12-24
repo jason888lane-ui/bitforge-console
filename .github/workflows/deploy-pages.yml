@@ -25,6 +25,7 @@ jobs:
           mkdir -p dist/assets
           cp index.html hosting.html hosting.css hosting.js _headers dist/
           cp assets/site.css assets/site.js dist/assets/
+          cp -R functions dist/functions
 
       - name: Deploy to Cloudflare Pages
         env:
