@@ -39,6 +39,17 @@ difficulty_check_interval_ms = 240000
 [sv2]
 authority_privkey_hex = "CHANGE-ME-GENERATE-WITH-DOCKER-COMPOSE"
 
-# No fee is configured in this regtest example.
-# Add a valid regtest fee address and fee_percent only after validating
-# the configured payout mode and fee accounting.
+# Solo is the only enabled mode in this base template.
+# To enable PPLNS, first generate a valid regtest fee address from Bitcoin Core,
+# then uncomment and configure this section. Also publish ports 3340 and 3349
+# in simple-setup/docker-compose.yml.
+# [pplns]
+# port = 3340
+# high_diff_port = 3349
+# start_difficulty = 1
+# target_shares_per_minute = 15
+# min_difficulty = 1
+# fee_address = "CHANGE-ME-VALID-REGTEST-ADDRESS"
+# fee_percent = 1.5
+# coinbase_weight_budget = 50000
+# min_payout_sats = 546
