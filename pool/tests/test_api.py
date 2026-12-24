@@ -1,4 +1,6 @@
 # ruff: noqa: I001
+import httpx
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
@@ -97,12 +99,12 @@ async def test_pool_engine_get_forwards_fixed_path_and_parses_json(monkeypatch):
 
     def handler(request):
         seen["url"] = str(request.url)
-        return __import__("httpx").Response(
+        return httpx.Response(
             200,
             json={"status": "healthy", "checks": {"database": "connected"}},
         )
 
-    transport = __import__("httpx").MockTransport(handler)
+    transport = httpx.MockTransport(handler)
     result = await main.pool_engine_get("/api/health", transport)
 
     assert seen["url"] == "http://127.0.0.1:3334/api/health"
@@ -116,9 +118,6 @@ async def test_pool_engine_get_fails_closed_on_upstream_error(monkeypatch):
     transport = __import__("httpx").MockTransport(
         lambda request: __import__("httpx").Response(502, json={"error": "unavailable"})
     )
-
-    from fastapi import HTTPException
-    import pytest
 
     with pytest.raises(HTTPException) as error:
         await main.pool_engine_get("/api/pool", transport)
