@@ -19,6 +19,10 @@ The engine is pinned as a Git submodule at engine/blitzpool, release 2.4.6, comm
 
 The adapter does not duplicate the engine's accounting database. The engine owns its PostgreSQL migrations and Redis streams. Do not apply an independent BITFORGE ledger schema to the engine database.
 
+## Deploy
+
+Follow the [BITFORGE regtest and GCP deployment runbook](deploy/README.md). A starter regtest TOML file is provided at deploy/bitforge.regtest.toml.example; copy it into the submodule's simple-setup directory and replace every placeholder before starting services.
+
 ## Clone
 
 ```bash
