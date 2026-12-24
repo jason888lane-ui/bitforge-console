@@ -87,3 +87,60 @@ def test_template_probe_is_read_only(monkeypatch):
     assert response.json()["height"] == 102
     assert response.json()["coinbasevalue_sats"] == 5000000000
     assert response.json()["submission_enabled"] is False
+
+
+@pytest.mark.asyncio
+async def test_pool_engine_get_forwards_fixed_path_and_parses_json(monkeypatch):
+    settings = configured_settings()
+    monkeypatch.setattr(main, "get_settings", lambda: settings)
+    seen = {}
+
+    def handler(request):
+        seen["url"] = str(request.url)
+        return __import__("httpx").Response(
+            200,
+            json={"status": "healthy", "checks": {"database": "connected"}},
+        )
+
+    transport = __import__("httpx").MockTransport(handler)
+    result = await main.pool_engine_get("/api/health", transport)
+
+    assert seen["url"] == "http://127.0.0.1:3334/api/health"
+    assert result["status"] == "healthy"
+
+
+@pytest.mark.asyncio
+async def test_pool_engine_get_fails_closed_on_upstream_error(monkeypatch):
+    settings = configured_settings()
+    monkeypatch.setattr(main, "get_settings", lambda: settings)
+    transport = __import__("httpx").MockTransport(
+        lambda request: __import__("httpx").Response(502, json={"error": "unavailable"})
+    )
+
+    from fastapi import HTTPException
+    import pytest
+
+    with pytest.raises(HTTPException) as error:
+        await main.pool_engine_get("/api/pool", transport)
+
+    assert error.value.status_code == 503
+
+
+def test_pool_health_endpoint_requires_auth_and_returns_engine_health(monkeypatch):
+    monkeypatch.setattr(auth, "get_settings", configured_settings)
+    monkeypatch.setattr(main, "get_settings", configured_settings)
+
+    async def fake_engine_get(path):
+        assert path == "/api/health"
+        return {"status": "healthy", "checks": {"database": "connected"}}
+
+    monkeypatch.setattr(main, "pool_engine_get", fake_engine_get)
+    client = TestClient(main.app)
+
+    assert client.get("/api/v1/pool/health").status_code == 401
+    response = client.get(
+        "/api/v1/pool/health", headers={"Authorization": f"Bearer {TOKEN}"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "healthy"
