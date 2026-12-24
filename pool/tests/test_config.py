@@ -42,3 +42,15 @@ def test_short_api_token_is_rejected():
     values["bitforge_api_token"] = SecretStr("short")
     with pytest.raises(ValidationError):
         Settings(**values)
+
+
+def test_empty_optional_cookie_env_is_ignored(monkeypatch):
+    monkeypatch.setenv("BITFORGE_API_TOKEN", "x" * 40)
+    monkeypatch.setenv("BITCOIN_RPC_USER", "rpcuser")
+    monkeypatch.setenv("BITCOIN_RPC_PASSWORD", "rpcpassword")
+    monkeypatch.setenv("BITCOIN_COOKIE_FILE", "")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.bitcoin_cookie_file is None
+    assert settings.bitcoin_rpc_user == "rpcuser"
