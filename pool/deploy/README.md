@@ -1,6 +1,6 @@
 # BITFORGE deployment runbook
 
-This runbook uses the pinned Blitzpool 2.4.6 engine. Start with a private regtest environment; do not point customer miners at mainnet until all gates in the pool README pass.
+This runbook uses the pinned Blitzpool 2.4.6 engine. The regtest configuration enables PPLNS with a 1.5% fee and low test difficulty. Start with a private regtest environment; do not point customer miners at mainnet until all gates in the pool README pass.
 
 ## Requirements
 
@@ -64,13 +64,15 @@ Edit the copied blitzpool.toml: uncomment/add the [pplns] section and put the re
 
 ## 4. Start regtest services
 
+For an automated disposable end-to-end startup check, run `bash pool/deploy/regtest-smoke.sh` from the repository root on a Linux host with Docker Compose. It creates a temporary regtest wallet, generates a fee address, starts the Bitcoin node and pool, checks the API and verifies Stratum V1 job delivery on the PPLNS port. It removes the temporary Docker volumes when finished. This is a protocol/startup smoke test, not a proof-of-work share-submission, payout, or mainnet acceptance test.
+
 ```bash
 docker compose --profile bitcoin up -d --build
 docker compose ps
 docker compose logs --tail=100 front back bitcoin
 ```
 
-The pool uses two processes: front (miner connections and API) and back (payout, stats, notifications). PostgreSQL and Valkey are internal services and should not be exposed publicly.
+The pool uses two processes: front (miner connections and API) and back (payout, stats, notifications). PostgreSQL and Valkey are internal services and should not be exposed publicly. The API listener is bound to loopback in the smoke script; retain that restriction in any manual deployment.
 
 The simple setup publishes Stratum TCP ports 3333 and 3339 and HTTP API port 3334. In simple-setup/docker-compose.yml, bind the API mapping to 127.0.0.1:3334:3334 or remove the host mapping; the operator adapter reaches front:3334 over the private Docker network. Do not expose port 3334, operator port 8000, Bitcoin Core RPC, or the IPC socket publicly.
 
