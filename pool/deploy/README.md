@@ -60,7 +60,7 @@ docker compose exec bitcoin bitcoin-cli -datadir=/app/data -conf=/app/bitcoin.co
 docker compose exec bitcoin bitcoin-cli -datadir=/app/data -conf=/app/bitcoin.conf -regtest getnewaddress pool-fees bech32
 ```
 
-Copy the returned regtest address into the [pplns] section of blitzpool.toml and uncomment that section in deploy/bitforge.regtest.toml.example before copying it. The example uses a 1.5% pool fee; change it only after deciding and documenting the pool's fee policy. In simple-setup/docker-compose.yml, publish ports 3340 and 3349 on the front service for PPLNS miners. The default Solo ports remain 3333 and 3339.
+Edit the copied blitzpool.toml: uncomment/add the [pplns] section and put the returned regtest address in fee_address. The example uses a 1.5% pool fee; change it only after deciding and documenting the pool's fee policy. In simple-setup/docker-compose.yml, publish ports 3340 and 3349 on the front service for PPLNS miners. The default Solo ports remain 3333 and 3339.
 
 ## 4. Start regtest services
 
