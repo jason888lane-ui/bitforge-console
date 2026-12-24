@@ -81,7 +81,7 @@ Only after regtest validation:
 - Configure network = "mainnet", BITCOIN_CHAIN=main, and Bitcoin RPC port 8332.
 - Set unique strong database, RPC, and SV2 key material. Store secrets outside Git.
 - Attach persistent disks and verify restart/restore procedures for Bitcoin Core, PostgreSQL, and Valkey.
-- Allow inbound TCP 3333/3339 only for Stratum miners. Keep 3334 private or behind authenticated HTTPS. Keep 8332 and IPC private.
+- Allow inbound TCP 3333/3339 for Solo miners. If PPLNS is enabled, also allow 3340/3349. Keep 3334 private or behind authenticated HTTPS. Keep 8332 and IPC private.
 - Wait for Bitcoin Core initial synchronization and verify the engine reports the expected network before advertising the pool.
 - Begin with a capped private pilot and independently verify submitted blocks, coinbase outputs, confirmations, and reorg handling.
 
@@ -92,7 +92,7 @@ The pinned engine supports Solo and PPLNS-style non-custodial coinbase payouts. 
 ## 7. ASIC connection
 
 Once the pool is reachable, configure each miner you own or are authorized to administer with:
-- URL: stratum+tcp://YOUR_POOL_PUBLIC_IP:3333
+- URL for PPLNS: stratum+tcp://YOUR_POOL_PUBLIC_IP:3340 (only if PPLNS is enabled); Solo: stratum+tcp://YOUR_POOL_PUBLIC_IP:3333
 - Worker/user: YOUR_BTC_ADDRESS.worker01
 - Password: x
 
