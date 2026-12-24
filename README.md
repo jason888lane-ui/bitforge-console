@@ -26,3 +26,19 @@ The workflow copies only the actual site files into `dist/` and deploys that dir
 ## Production status
 
 The backend currently reports `block_submission: NOT_IMPLEMENTED` and validates submitted 80-byte headers only. Complete coinbase construction, full-block submission, production Stratum compatibility, payout accounting, authentication, and end-to-end testing are prerequisites before accepting real ASIC hashpower or representing payouts as available.
+
+## BITFORGE Bitcoin pool backend
+
+The clean pool backend and pinned mining engine are in [pool/](pool/README.md). The mining engine is pinned as a submodule; clone with `--recurse-submodules`. See [the regtest/GCP deployment runbook](pool/deploy/README.md). The public console remains a static Cloudflare Worker asset bundle; the pool engine and Bitcoin node belong on a persistent Linux host such as GCP Compute Engine.
+
+### Secure dashboard API proxy
+
+The Worker proxies only three allowlisted GET routes to the private FastAPI operator adapter. Configure these Worker secrets before deployment:
+
+```bash
+npx wrangler secret put POOL_API_ORIGIN
+npx wrangler secret put POOL_API_TOKEN
+npx wrangler deploy
+```
+
+POOL_API_ORIGIN must be an HTTPS origin reachable by the Worker (for example, a protected Cloudflare Tunnel to the GCP host). POOL_API_TOKEN must match BITFORGE_API_TOKEN on the adapter. Never put the token in assets/site.js or any browser bundle. Do not expose Bitcoin Core RPC or IPC publicly. The dashboard currently displays node/template status only; live Stratum workers, share counts, and accounting remain unintegrated.
