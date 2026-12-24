@@ -1,0 +1,43 @@
+name: Bitforge console CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, "codex/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  static-and-container-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check assets/site.js
+          node --check hosting.js
+
+      - name: Check deployment configuration
+        run: |
+          test -f Dockerfile
+          test -f nginx.conf
+          test -f .github/workflows/deploy-cloud-run.yml
+          ! grep -Rni "cloudflare\|wrangler" --exclude-dir=.git .
+
+      - name: Build frontend container
+        run: docker build --pull -t bitforge-console:test .
+
+      - name: Smoke test container and security headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name bitforge-console-test -p 18080:8080 bitforge-console:test
+          trap 'docker rm -f bitforge-console-test >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:18080/health >/tmp/health.json; then break; fi
+            sleep 1
+          done
+          grep -q '"status":"healthy"' /tmp/health.json
+          curl --fail --silent --head http://127.0.0.1:18080/ | grep -qi 'X-Content-Type-Options: nosniff'
