@@ -34,4 +34,12 @@ jobs:
       - run: ruff check src tests
       - run: pytest -q
       - run: docker build -t bitforge-pool-core:test .
+      - name: Install mining engine build dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config capnproto libcapnp-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run mining engine unit tests
+        working-directory: pool/engine/blitzpool
+        env:
+          SQLX_OFFLINE: "true"
+        run: cargo test --workspace --lib
       - run: docker build -t bitforge-mining-engine:test -f engine/blitzpool/Dockerfile engine/blitzpool
